@@ -1,55 +1,170 @@
 #
-# ngen/extern/ueb-bmi CMakeLists.txt
+# ueb-bmi: the Utah Energy Balance (UEB) snow model behind a C++ BMI.
+#
+# Requires:
+#   - a C++17 compiler
+#   - Boost >= 1.79 (serialization)
+#   - netCDF-C (NETCDF_C_INCLUDE_DIR/NETCDF_C_LIB_DIR, a NetCDF::C target from
+#     the parent project, the netCDF CMake package, or pkg-config)
+#   - bmi-cxx's bmi.hxx (BMICXX_INCLUDE_DIRS; searched for in ../bmi-cxx,
+#     then the usual include paths; or UEB_FETCH_BMICXX=ON to download it)
+#   - nwm-ewts, only when USE_EWTS=ON. Off by default until EWTS is
+#     refactored; UEB then logs to stdout.
+#
+# Output targets:
+#   - bmiuebcxx       shared library loaded by ngen; exports bmi_model_create
+#                     and bmi_model_destroy even when the parent project hides
+#                     symbols by default
+#   - run_bmiuebcxx   standalone driver: run_bmiuebcxx CONTROL_FILE
 #
 
-cmake_minimum_required(VERSION 3.0)
+# 3.17 matches ngen's own minimum (3.17...3.26); standalone preset users need
+# 3.21 anyway. Policies are set up to 3.31 so CMake 4.x (which removed
+# compatibility with < 3.5) can configure it.
+cmake_minimum_required(VERSION 3.17...3.31)
 
-project (bmi-ueb-cxx CXX)
-
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17 -fPIC")
-set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+project(bmi-ueb-cxx
+    VERSION 0.1
+    DESCRIPTION "Utah Energy Balance snow model with a C++ BMI"
+    LANGUAGES CXX)
 
 option(UEB_SUPPRESS_OUTPUTS "Build where UEB BMI's Finalize() will not create outputs" OFF)
-
-option(USE_EWTS "Build UEB BMI with EWTS logging" ON)
+option(USE_EWTS "Build UEB BMI with EWTS logging" OFF)
 
 # -----------------------------------------------------------------------------
-# Find the Boost library and configure usage
-set(Boost_USE_STATIC_LIBS OFF)
-set(Boost_USE_MULTITHREADED ON)
-set(Boost_USE_STATIC_RUNTIME OFF)
+# Boost (serialization), linked to bmiuebcxx in src/.
 find_package(Boost 1.79.0 REQUIRED COMPONENTS serialization)
 
-if(NOT BMICXX_INCLUDE_DIRS)
-    message("--  BMICXX_INCLUDE_DIRS is not defined")
-    set(BMICXX_INCLUDE_DIRS "${CMAKE_CURRENT_LIST_DIR}/../bmi-cxx")
-    message("--   bmicxx include - ${BMICXX_INCLUDE_DIRS}")
-    if (NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/../bmi-cxx")
-	message(FATAL_ERROR "-- ${CMAKE_CURRENT_LIST_DIR}/../bmi-cxx doesn't exist!")
+# -----------------------------------------------------------------------------
+# bmi-cxx (header-only: bmi.hxx). Searched for in the ngen extern/ layout
+# first, then CMAKE_PREFIX_PATH and the system include paths (where bmi-cxx's
+# own install puts it). -DBMICXX_INCLUDE_DIRS=... skips the search.
+# With UEB_FETCH_BMICXX=ON (set by the `standalone` preset), a missing header is
+# downloaded at a pinned commit: the same one ngen's extern/bmi-cxx uses
+# (v2.0.2 plus the virtual destructor fix and the <string>/<vector> includes).
+option(UEB_FETCH_BMICXX "Download bmi.hxx if it is not found locally" OFF)
+set(UEB_BMICXX_COMMIT "856e0a1ac8c4afc1a88fb1a3ace7b88008ec9bd6")
+set(UEB_BMICXX_SHA256 "d2cfcd568848249ac685653eda4df375723bdd27faa663cd8bf07c12a858a17e")
+
+# Two calls: HINTS are searched after CMAKE_PREFIX_PATH, so a bmi-cxx installed
+# there would otherwise win over the copy ngen itself builds against. The
+# second call does nothing if the first found it.
+find_path(BMICXX_INCLUDE_DIRS bmi.hxx
+    PATHS "${CMAKE_CURRENT_LIST_DIR}/../bmi-cxx" NO_DEFAULT_PATH
+    DOC "Directory containing bmi-cxx's bmi.hxx")
+find_path(BMICXX_INCLUDE_DIRS bmi.hxx
+    DOC "Directory containing bmi-cxx's bmi.hxx")
+if(NOT EXISTS "${BMICXX_INCLUDE_DIRS}/bmi.hxx" AND UEB_FETCH_BMICXX)
+    set(BMICXX_INCLUDE_DIRS "${CMAKE_BINARY_DIR}/_deps/bmi-cxx")
+    if(NOT EXISTS "${BMICXX_INCLUDE_DIRS}/bmi.hxx")
+        message(STATUS "bmi-cxx: downloading bmi.hxx (csdms/bmi-cxx@${UEB_BMICXX_COMMIT})")
+        # The hash is checked here rather than with EXPECTED_HASH, which adds
+        # its own "cannot compute hash on failed download" error ahead of ours
+        # when the download itself fails.
+        set(_bmicxx_tmp "${BMICXX_INCLUDE_DIRS}/bmi.hxx.download")
+        file(DOWNLOAD
+            "https://raw.githubusercontent.com/csdms/bmi-cxx/${UEB_BMICXX_COMMIT}/bmi.hxx"
+            "${_bmicxx_tmp}"
+            STATUS _bmicxx_dl)
+        list(GET _bmicxx_dl 0 _bmicxx_rc)
+        if(NOT _bmicxx_rc EQUAL 0)
+            file(REMOVE "${_bmicxx_tmp}")
+            list(GET _bmicxx_dl 1 _bmicxx_msg)
+            message(FATAL_ERROR "bmi-cxx download failed: ${_bmicxx_msg}\n"
+                "Pass -DBMICXX_INCLUDE_DIRS=/path/to/bmi-cxx instead.")
+        endif()
+        file(SHA256 "${_bmicxx_tmp}" _bmicxx_hash)
+        if(NOT _bmicxx_hash STREQUAL UEB_BMICXX_SHA256)
+            file(REMOVE "${_bmicxx_tmp}")
+            message(FATAL_ERROR "bmi-cxx download has the wrong SHA256:\n"
+                "  expected ${UEB_BMICXX_SHA256}\n  got      ${_bmicxx_hash}\n"
+                "Pass -DBMICXX_INCLUDE_DIRS=/path/to/bmi-cxx instead.")
+        endif()
+        file(RENAME "${_bmicxx_tmp}" "${BMICXX_INCLUDE_DIRS}/bmi.hxx")
+    endif()
+endif()
+if(NOT EXISTS "${BMICXX_INCLUDE_DIRS}/bmi.hxx")
+    if(BMICXX_INCLUDE_DIRS)
+        set(_bmicxx_where "${BMICXX_INCLUDE_DIRS}/bmi.hxx does not exist")
+    else()
+        set(_bmicxx_where "searched ../bmi-cxx, CMAKE_PREFIX_PATH and the system include paths")
+    endif()
+    message(FATAL_ERROR
+        "bmi-cxx header bmi.hxx not found (${_bmicxx_where}).\n"
+        "Outside an ngen checkout, either use the standalone preset (downloads it):\n"
+        "  cmake --preset standalone\n"
+        "or pass the directory that contains bmi.hxx, e.g.\n"
+        "  -DBMICXX_INCLUDE_DIRS=/path/to/ngen/extern/bmi-cxx\n"
+        "(bmi-cxx: https://github.com/csdms/bmi-cxx)")
+endif()
+message(STATUS "bmi-cxx include: ${BMICXX_INCLUDE_DIRS}")
+
+# -----------------------------------------------------------------------------
+# netCDF-C. Order: explicit NETCDF_C_LIB_DIR/NETCDF_C_INCLUDE_DIR, then the
+# parent project's NetCDF::C target, then the netCDF CMake package, then
+# pkg-config (e.g. distro packages such as Fedora's netcdf-devel, which ship
+# netcdf.pc but no netCDFConfig.cmake).
+#
+# Whichever way it is found, UEB_NETCDF_LIBS holds what bmiuebcxx links, with
+# full paths or imported targets, so nothing relies on the linker's default
+# search path (/usr/lib on Linux; Homebrew's /opt/homebrew/lib on macOS is not
+# searched by default). UEB_NETCDF_INCLUDE_DIRS is set only when the libraries
+# are not a target that carries its own include path.
+set(UEB_NETCDF_INCLUDE_DIRS "")
+if((NETCDF_C_LIB_DIR AND NOT NETCDF_C_INCLUDE_DIR) OR
+   (NETCDF_C_INCLUDE_DIR AND NOT NETCDF_C_LIB_DIR))
+    message(WARNING
+        "netCDF: NETCDF_C_LIB_DIR and NETCDF_C_INCLUDE_DIR are used only together; "
+        "with just one set, both are ignored and netCDF is searched for instead.")
+endif()
+if(NETCDF_C_LIB_DIR AND NETCDF_C_INCLUDE_DIR)
+    find_library(UEB_NETCDF_LIBRARY NAMES netcdf PATHS ${NETCDF_C_LIB_DIR} NO_DEFAULT_PATH)
+    if(NOT UEB_NETCDF_LIBRARY)
+        message(FATAL_ERROR "netCDF: no netcdf library in NETCDF_C_LIB_DIR=${NETCDF_C_LIB_DIR}")
+    endif()
+    set(UEB_NETCDF_LIBS ${UEB_NETCDF_LIBRARY})
+    set(UEB_NETCDF_INCLUDE_DIRS ${NETCDF_C_INCLUDE_DIR})
+    message(STATUS "netCDF: using NETCDF_C_INCLUDE_DIR=${NETCDF_C_INCLUDE_DIR} library ${UEB_NETCDF_LIBRARY}")
+elseif(TARGET NetCDF::C)
+    # Built inside ngen: reuse the netCDF its FindNetCDF.cmake already found
+    # rather than searching again (on case-insensitive filesystems such as
+    # macOS's, find_package(netCDF) would re-run that same module).
+    set(UEB_NETCDF_LIBS NetCDF::C)
+    message(STATUS "netCDF: using parent project's NetCDF::C target")
+else()
+    # Same search as before (module or config mode), so a parent project's
+    # FindnetCDF.cmake on CMAKE_MODULE_PATH still works.
+    find_package(netCDF QUIET)
+    if(netCDF_FOUND)
+        if(TARGET netCDF::netcdf)
+            # netCDF-C's own config package (Homebrew, conda, source installs).
+            set(UEB_NETCDF_LIBS netCDF::netcdf)
+        elseif(netCDF_LIBRARIES)
+            # A find module that sets variables instead of a target.
+            set(UEB_NETCDF_LIBS ${netCDF_LIBRARIES})
+            set(UEB_NETCDF_INCLUDE_DIRS ${netCDF_INCLUDE_DIRS})
+        else()
+            message(FATAL_ERROR
+                "netCDF: the netCDF package was found but gives neither a target nor "
+                "netCDF_LIBRARIES. Pass\n"
+                "  -DNETCDF_C_INCLUDE_DIR=/path/to/include -DNETCDF_C_LIB_DIR=/path/to/lib")
+        endif()
+        message(STATUS "netCDF: found CMake package (${UEB_NETCDF_LIBS})")
+    else()
+        find_package(PkgConfig QUIET)
+        if(PKG_CONFIG_FOUND)
+            pkg_check_modules(NETCDF QUIET IMPORTED_TARGET netcdf)
+        endif()
+        if(NETCDF_FOUND)
+            set(UEB_NETCDF_LIBS PkgConfig::NETCDF)
+            message(STATUS "netCDF: found via pkg-config (version ${NETCDF_VERSION})")
+        else()
+            message(FATAL_ERROR
+                "netCDF-C not found (no netCDF CMake package, no netcdf.pc for pkg-config).\n"
+                "Install netCDF-C development files, or pass\n"
+                "  -DNETCDF_C_INCLUDE_DIR=/path/to/include -DNETCDF_C_LIB_DIR=/path/to/lib")
+        endif()
     endif()
 endif()
 
-include_directories(${BMICXX_INCLUDE_DIRS})
-
-if(NOT NETCDF_C_LIB_DIR OR NOT NETCDF_C_INCLUDE_DIR)
-   find_package(netCDF REQUIRED)
-   if(NOT netCDF_FOUND)
-	   message(INFO " netCDF package not found! Please install netCDF or define NETCDF_C_LIB_DIR and NETCDF_C_INCLUDE_DIR")
-   endif()
-else()
-   include_directories(${BMICXX_INCLUDE_DIRS} ${NETCDF_C_INCLUDE_DIR})
-   link_directories(  ${NETCDF_C_LIB_DIR} )
-
-endif()
-
-if(UEB_SUPPRESS_OUTPUTS)
-    message("-- UEB compiled to not create its own outputs")
-    add_compile_definitions(UEB_SUPPRESS_OUTPUTS)
-endif()
-
-link_libraries(Boost::serialization)
-
-add_subdirectory (src)
-#add_subdirectory (testing)
-
-include (CTest)
+add_subdirectory(src)
