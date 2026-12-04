@@ -14,6 +14,9 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 - The installed `run_bmiuebcxx` has an RPATH to its library.
 - CTest tests (`UEB_BUILD_TESTS`, on by default only when ueb-bmi is the top-level project): the TWDEF example run, state serialization round trip, the ngen entry points via `dlopen`, and install-then-consume through `uebcxx.pc`. Run with `ctest --preset standalone`.
 - GitHub Actions CI: GCC and Clang on Ubuntu 24.04 and Apple Clang on macOS 15 and 26 (the runners ngen uses), at C++17 and C++20, plus ASan/UBSan (and LeakSanitizer on Linux), with warnings as errors.
+- A description for every BMI variable, kept with its units in the metadata tables (`src/bmi/VarInfo.hxx`).
+- `doc/BMI.md`, a reference for the BMI generated from the model's own getters by `cmake --build <build dir> --target bmi-docs`, and a test that fails when it's out of date.
+- `README.md`, replacing the template placeholder.
 
 ### Changed
 
@@ -25,6 +28,7 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 - `bmiuebcxx` requires C++17 as a minimum (`cxx_std_17`), so a parent project such as ngen can build it with C++20.
 - `run_bmiuebcxx` links `bmiuebcxx` instead of compiling the library sources again.
 - A control file missing its file names or watershed names stops `Initialize()` with an error naming the missing part. Missing dates or time step only log a warning, as control files for ngen can leave out the dates.
+- **Breaking (API):** the metadata tables in the installed headers hold `ueb::VarInfo` instead of a units string, and are renamed `parameter_info`, `site_var_info`, `forcing_var_info` and `output_var_info` (were `*_units`). Unit strings are unchanged.
 
 ### Deprecated
 
@@ -41,3 +45,4 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 - The build no longer requires an ngen checkout to configure.
 - Memory leaks: `outputAggregratedFiles` freed only one of three arrays, and `read2DNC`, `create3DNC_uebOutputs` and `run_bmiuebcxx` never freed theirs.
 - Compiler warnings, so CI can build with warnings as errors. `uebinputs.cpp`'s unchecked reads (a GCC warning with `_FORTIFY_SOURCE`) are silenced for that file, not yet fixed.
+- Variable labels: the U/V wind components were swapped (`uebu2d` is U, `uebv2d` is V), and the longitude and `Qlnc` (canopy, not surface) descriptions were wrong.
