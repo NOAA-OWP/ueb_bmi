@@ -1,0 +1,28 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "standalone",
+      "displayName": "Standalone (no EWTS, fetch bmi-cxx if needed)",
+      "description": "Build outside ngen: stdout logging, and bmi.hxx downloaded at a pinned commit if not found locally.",
+      "binaryDir": "${sourceDir}/cmake_build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "USE_EWTS": "OFF",
+        "UEB_FETCH_BMICXX": "ON"
+      }
+    },
+    {
+      "name": "standalone-debug",
+      "inherits": "standalone",
+      "displayName": "Standalone, debug",
+      "binaryDir": "${sourceDir}/cmake_build_debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "standalone", "configurePreset": "standalone" },
+    { "name": "standalone-debug", "configurePreset": "standalone-debug" }
+  ]
+}
