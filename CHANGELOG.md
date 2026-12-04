@@ -12,6 +12,8 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 - netCDF-C is also found through the parent project's `NetCDF::C` target, the netCDF CMake package, or pkg-config.
 - All public headers are installed. `master` installed only `Logger.hpp`, because each of its nine `PUBLIC_HEADER` settings replaced the one before.
 - The installed `run_bmiuebcxx` has an RPATH to its library.
+- CTest tests (`UEB_BUILD_TESTS`, on by default only when ueb-bmi is the top-level project): the TWDEF example run, state serialization round trip, the ngen entry points via `dlopen`, and install-then-consume through `uebcxx.pc`. Run with `ctest --preset standalone`.
+- GitHub Actions CI: GCC and Clang on Ubuntu 24.04 and Apple Clang on macOS 15 and 26 (the runners ngen uses), at C++17 and C++20, plus ASan/UBSan (and LeakSanitizer on Linux), with warnings as errors.
 
 ### Changed
 
@@ -22,6 +24,7 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 - `bmiuebcxx` keeps `bmi_model_create` and `bmi_model_destroy` exported when the parent project hides symbols by default, as ngen does.
 - `bmiuebcxx` requires C++17 as a minimum (`cxx_std_17`), so a parent project such as ngen can build it with C++20.
 - `run_bmiuebcxx` links `bmiuebcxx` instead of compiling the library sources again.
+- A control file missing its file names or watershed names stops `Initialize()` with an error naming the missing part. Missing dates or time step only log a warning, as control files for ngen can leave out the dates.
 
 ### Deprecated
 
@@ -30,8 +33,11 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 ### Removed
 
 - **Breaking:** `build.bash`. Use CMake as described in `INSTALL.md`.
+- The unused pointer-only `Write3DNC` overload, which sized its arrays wrongly, from `ncfunctions.cpp` and the installed header `ueb/uebpgdecls.h`.
 
 ### Fixed
 
 - The build fails to link on macOS with Homebrew: netCDF is now linked by full path or imported target, never a bare `-lnetcdf`.
 - The build no longer requires an ngen checkout to configure.
+- Memory leaks: `outputAggregratedFiles` freed only one of three arrays, and `read2DNC`, `create3DNC_uebOutputs` and `run_bmiuebcxx` never freed theirs.
+- Compiler warnings, so CI can build with warnings as errors. `uebinputs.cpp`'s unchecked reads (a GCC warning with `_FORTIFY_SOURCE`) are silenced for that file, not yet fixed.
