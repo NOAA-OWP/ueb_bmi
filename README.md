@@ -1,105 +1,121 @@
-#### OWP Open Source Project Template Instructions
+# UEB BMI
 
-1. Create a new project.
-2. [Copy these files into the new project](#installation)
-3. Update the README, replacing the contents below as prescribed.
-4. Add any libraries, assets, or hard dependencies whose source code will be included
-   in the project's repository to the _Exceptions_ section in the [TERMS](TERMS.md).
-  - If no exceptions are needed, remove that section from TERMS.
-5. If working with an existing code base, answer the questions on the [open source checklist](opensource-checklist.md)
-6. Delete these instructions and everything up to the _Project Title_ from the README.
-7. Write some great software and tell people about it.
+A C++ [Basic Model Interface (BMI)](https://bmi.csdms.io) implementation of the Utah Energy
+Balance (UEB) snow model, for use as a module in the NextGen Water Resources Modeling Framework
+([ngen](https://github.com/NOAA-OWP/ngen)) or run standalone.
 
-> Keep the README fresh! It's the first thing people see and will make the initial impression.
+## What UEB models
 
-## Installation
+UEB is a snow model. It tracks the energy and mass balance of the snowpack, on the ground and in
+a forest canopy:
 
-To install all of the template files, run the following script from the root of your project's directory:
+- snow accumulation, including the rain/snow split of precipitation;
+- the snowpack energy balance (radiation, sensible and latent heat, ground heat), giving melt,
+  refreezing and sublimation;
+- canopy interception, canopy snow and sublimation, and wind reduction under the canopy;
+- optionally, melt of a glacier substrate beneath the snow.
 
+It does not model infiltration, soil moisture, runoff, groundwater or routing. Its main output,
+`SWIT` (surface water input: rain plus melt reaching the ground, `m hr-1`), is meant to feed a
+rainfall-runoff model such as CFE in place of raw precipitation.
+
+The model core is gridded, inherited from UEBGrid. Through BMI, and in ngen, UEB runs lumped:
+one cell per catchment, using a one-cell watershed file.
+
+## What gets built
+
+| Target | Purpose |
+|---|---|
+| `libbmiuebcxx.so` (`.dylib` on macOS) | The BMI library ngen loads. Entry points `bmi_model_create` / `bmi_model_destroy`, the factory functions ngen's `bmi_c++` loader looks up by default |
+| `run_bmiuebcxx` | A standalone driver: `run_bmiuebcxx <control file>` |
+
+Requirements: a C++17 compiler, CMake, Boost, netCDF-C and
+[bmi-cxx](https://github.com/csdms/bmi-cxx); see [INSTALL.md](INSTALL.md) for versions.
+Quick start:
+
+```bash
+cmake --preset standalone
+cmake --build --preset standalone
 ```
-bash -c "$(curl -s https://raw.githubusercontent.com/NOAA-OWP/owp-open-source-project-template/open_source_template.sh)"
-```
 
-----
-
-# Project Title
-
-**Description**:  Put a meaningful, short, plain-language description of what
-this project is trying to accomplish and why it matters.
-Describe the problem(s) this project solves.
-Describe how this software can improve the lives of its audience.
-
-Other things to include:
-
-  - **Technology stack**: Indicate the technological nature of the software, including primary programming language(s) and whether the software is intended as standalone or as a module in a framework or other ecosystem.
-  - **Status**:  Alpha, Beta, 1.1, etc. It's OK to write a sentence, too. The goal is to let interested people know where this project is at. This is also a good place to link to the [CHANGELOG](CHANGELOG.md).
-  - **Links to production or demo instances**
-  - Describe what sets this apart from related-projects. Linking to another doc or page is OK if this can't be expressed in a sentence or two.
-
-
-**Screenshot**: If the software has visual components, place a screenshot after the description; e.g.,
-
-![](https://raw.githubusercontent.com/NOAA-OWP/owp-open-source-project-template/master/doc/Screenshot.png)
-
-
-## Dependencies
-
-Describe any dependencies that must be installed for this software to work.
-This includes programming languages, databases or other storage mechanisms, build tools, frameworks, and so forth.
-If specific versions of other software are required, or known not to work, call that out.
-
-## Installation
-
-Detailed instructions on how to install, configure, and get the project running.
-This should be frequently tested to ensure reliability. Alternatively, link to
-a separate [INSTALL](INSTALL.md) document.
+See [INSTALL.md](INSTALL.md) for build options, building without presets or for ngen, and
+running the examples.
 
 ## Configuration
 
-If the software is configurable, describe it in detail, either here or in other documentation to which you link.
+A run is described by a **control file**. It names the other input files and sets the run period
+and time step:
 
-## Usage
+| File | Contents |
+|---|---|
+| Parameter file (`param.dat`) | Model parameters |
+| Site file (`siteinitial.dat`) | Site variables (location, canopy, slope, …) and initial state |
+| Input control (`inputcontrol.dat`) | Where each forcing comes from (see below) |
+| Output control (`outputcontrol.dat`) | Point and netCDF outputs written at the end of the run |
+| Watershed netCDF | The grid and active cells |
 
-Show users how to use the software.
-Be specific.
-Use appropriate formatting when showing code snippets.
+The `.dat` files are read **by position**: each entry is a label line followed by its value
+line(s), so entries must stay in the documented order.
 
-## How to test the software
+Each forcing in `inputcontrol.dat` has an input type:
 
-If the software includes automated tests, detail how to run those tests.
+| Type | Source |
+|---|---|
+| -1 | Computed by the model |
+| 0 | Time-series text file |
+| 1 | netCDF |
+| 2 | Constant value |
+| 3 | Supplied by the framework through BMI `SetValue` (ngen) |
 
-## Known issues
+## Use with ngen
 
-Document any known significant shortcomings with the software.
+Add UEB as a `bmi_c++` module in the realization: `library_file` points at `libbmiuebcxx.so` (`.dylib` on macOS) and
+`init_config` at the control file. Forcings with input type 3 come from ngen; map UEB's BMI input
+names to ngen's in `variables_names_map`. `examples/bmi_test` shows UEB coupled with SLOTH, PET
+and CFE in a multi-module formulation.
 
-## Getting help
+## BMI reference
 
-Instruct users how to get help with this software; this might include links to an issue tracker, wiki, mailing list, etc.
+[doc/BMI.md](doc/BMI.md) lists every BMI input and output variable, with type, units, grid and
+description, plus the parameter, site-variable and forcing tables. It is generated from the code:
 
-**Example**
+```bash
+cmake --build cmake_build --target bmi-docs
+```
 
-If you have questions, concerns, bug reports, etc, please file an issue in this repository's Issue Tracker.
+Model state can be saved and restored through the `serialization_*` BMI variables (Boost
+serialization).
 
-## Getting involved
+## Examples
 
-This section should detail why people should get involved and describe key areas you are
-currently focusing on; e.g., trying to get feedback on features, fixing certain bugs, building
-important pieces, etc.
+| Folder | Kind |
+|---|---|
+| `examples/TWDEF_onecell` | File-driven single-cell run for the standalone driver, with a reference output (`Point00.txt.bench_mark`) |
+| `examples/bmi_test` | ngen realization: SLOTH, UEB, PET and CFE on one catchment |
 
-General instructions on _how_ to contribute should be stated with a link to [CONTRIBUTING](CONTRIBUTING.md).
+The model writes its outputs into the working directory, so run the examples from a copy.
 
+## Repository layout
 
-----
+| Path | Contents |
+|---|---|
+| `src/ueb/` | Model physics and file readers (from UEBGrid) |
+| `src/bmi/` | BMI implementation, configuration classes, variable tables, standalone driver |
+| `src/utilities/` | Logging (EWTS or stdout) |
+| `tools/bmi_docs/` | Generator for `doc/BMI.md` |
+| `doc/` | Generated BMI reference (`BMI.md`) |
+| `tests/` | CTest tests (see [INSTALL.md](INSTALL.md#test)) |
+| `examples/` | Example configurations |
+
+## References
+
+- Tarboton, D. G., and C. H. Luce (1996). *Utah Energy Balance Snow Accumulation and Melt Model
+  (UEB): Computer model technical description and users guide.* Utah Water Research Laboratory
+  and USDA Forest Service Intermountain Research Station.
+- Mahat, V., and D. G. Tarboton (2012). Canopy radiation transmission for an energy balance
+  snowmelt model. *Water Resources Research*, 48, W01534.
 
 ## Open source licensing info
+
 1. [TERMS](TERMS.md)
 2. [LICENSE](LICENSE)
-
-
-----
-
-## Credits and references
-
-1. Projects that inspired you
-2. Related projects
-3. Books, papers, talks, or other sources that have meaningful impact or influence on this project

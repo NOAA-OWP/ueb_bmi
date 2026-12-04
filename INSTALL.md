@@ -116,3 +116,11 @@ Set `library_file` in the realization to `cmake_build/src/libbmiuebcxx.so` (`.dy
 and `init_config` to the UEB control file. See
 `examples/bmi_test/example_bmi_multi_realization_config_w_ueb.json`; its library paths are
 hard-coded to a developer's machine and need editing first.
+
+## BMI reference
+
+`doc/BMI.md` is generated from the code. Regenerate it after changing variables in `src/bmi/`:
+
+```bash
+cmake --build cmake_build --target bmi-docs
+```
