@@ -4,6 +4,7 @@
 #include "uebpgdecls.h"
 #include <array>
 #include <map>
+#include "VarInfo.hxx"
 #include <mutex>
 #include <string>
 
@@ -98,7 +99,7 @@ class ForcingVariables {
     ForcingVariables& operator=(ForcingVariables f);
 
     static const std::array<std::string, NFORCS> forcing_var_names;
-    static const std::map<std::string, std::string> forcing_var_units;
+    static const std::map<std::string, ueb::VarInfo> forcing_var_info;
 
     static const std::array<std::string, AORC_NFORCS> forcing_aorc_var_names;
 

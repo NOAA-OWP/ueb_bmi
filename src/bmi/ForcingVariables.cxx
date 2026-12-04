@@ -453,45 +453,24 @@ const std::array<std::string, NFORCS> ueb::ForcingVariables::forcing_var_names{
                // snow surface age.
 };
 
-const std::map<std::string, std::string> ueb::ForcingVariables::forcing_var_units{
-    {"Prec",    "m hr-1"     }, //  Precipitation, m/hr
-    {"Ta",      "degC"       }, //  Air temperature (oC)
-    {"Tmin",    "degC"       }, //  Min Air Temperature, oC
-                      //
-    {"Tmax",    "degC"       }, //  Max Air Temperature, oC
-                      //
-    {"v",       "m s-1"      }, //  Wind Speed at a point z m above the
-                    // snow surface or top of canopy if present,
-                    // m/h
-    {"RH",      "1"          }, //  Relative humidity at a point z m above
-                 // the snow surface or top of canopy if
-                 // present
-    {"Vp",      "Pa"         }, //  Air vapor pressure, Pa
-    {"AP",      "Pa"         }, //  Air pressure, Pa
-    {"Qsi",     "kJ m-2 hr-1"}, //  Incoming shortwave radiation measured
-                            // or that would be measured on a
-                            // horizontal surface above the snow and
-                            // canopy if present, kJ/m^2/hr
-    {"Qli",     "kJ m-2 hr-1"}, //  Incoming longwave radiation that would
-                            // be measured above the snow and canopy
-                            // if present, kJ/m^2/hr
-    {"Qnet",    "kJ m-2 hr-1"}, //  Net radiation that would be measured
-                             // on a horizontal surface above the snow
-                             // and canopy if present.  This is only
-                             // required if irad=3. kJ/m^2/hr
-    {"Qg",      "kJ m-2 hr-1"}, //  Ground heat flux, kJ/m^2/hr
-                           //
-    {"Snowalb", "1"          }, //  Snow Albedo - The fraction of
-                      // incident solar radiation reflected
-                      // by the snow surface (in the range 0
-                      // to 1).  This is only required as an
-                      // input if ireadalb=1.  For other
-                      // values of ireadalb, the snow albedo
-                      // is calculated internally based on
-                      // snow surface age.
-    {"qair",    "kg/kg"      }, //  Specific humidity (kg/kg)
-    {"uebv2d",  "m s-1"      }, //  U-Component of Wind (m/s)
-    {"uebu2d",  "m s-1"      }, //  V-Component of Wind (m/s)
+const std::map<std::string, ueb::VarInfo> ueb::ForcingVariables::forcing_var_info{
+    // name               {units, description}
+    {"Prec",    {"m hr-1", "Precipitation"}},
+    {"Ta",      {"degC", "Air temperature"}},
+    {"Tmin",    {"degC", "Minimum air temperature"}},
+    {"Tmax",    {"degC", "Maximum air temperature"}},
+    {"v",       {"m s-1", "Wind speed at height z above the snow surface, or above the top of the canopy if present"}},
+    {"RH",      {"1", "Relative humidity at height z above the snow surface, or above the top of the canopy if present"}},
+    {"Vp",      {"Pa", "Air vapor pressure"}},
+    {"AP",      {"Pa", "Air pressure"}},
+    {"Qsi",     {"kJ m-2 hr-1", "Incoming shortwave radiation on a horizontal surface above the snow and canopy, if present"}},
+    {"Qli",     {"kJ m-2 hr-1", "Incoming longwave radiation above the snow and canopy, if present"}},
+    {"Qnet",    {"kJ m-2 hr-1", "Net radiation on a horizontal surface above the snow and canopy, if present (required only if irad = 3)"}},
+    {"Qg",      {"kJ m-2 hr-1", "Ground heat flux"}},
+    {"Snowalb", {"1", "Snow albedo, the fraction (0-1) of incident solar radiation reflected by the snow surface (input only if ireadalb = 1; otherwise computed from snow surface age)"}},
+    {"qair",    {"kg/kg", "Specific humidity"}},
+    {"uebv2d",  {"m s-1", "V (northward) component of wind"}},
+    {"uebu2d",  {"m s-1", "U (eastward) component of wind"}},
 };
 
 const std::array<std::string, AORC_NFORCS> ueb::ForcingVariables::forcing_aorc_var_names{

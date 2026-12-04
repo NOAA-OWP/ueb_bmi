@@ -4,6 +4,7 @@
 #include "uebpgdecls.h"
 #include <array>
 #include <map>
+#include "VarInfo.hxx"
 #include <string>
 
 #define NOUTPUTS 72
@@ -65,7 +66,7 @@ class OutControl {
     OutControl& operator=(OutControl o);
 
     static const std::array<std::string, NOUTPUTS> output_var_names;
-    static const std::map<std::string, std::string> output_var_units;
+    static const std::map<std::string, ueb::VarInfo> output_var_info;
 
     friend std::ostream& ::operator<<(std::ostream& os, OutControl const& fv);
     friend void ::swap(ueb::OutControl& obj1, ueb::OutControl& obj2);

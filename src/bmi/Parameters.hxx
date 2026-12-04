@@ -3,6 +3,7 @@
 
 #include <array>
 #include <map>
+#include "VarInfo.hxx"
 #include <string>
 
 #define NPARS 33
@@ -43,7 +44,7 @@ class Parameters {
     int getIrad() const;
 
     static const std::array<std::string, NPARS> parameter_names;
-    static const std::map<std::string, std::string> parameter_units;
+    static const std::map<std::string, ueb::VarInfo> parameter_info;
 
     friend std::ostream& ::operator<<(std::ostream& os, Parameters p);
 };

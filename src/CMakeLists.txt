@@ -14,6 +14,7 @@ set(UEB_PUBLIC_HEADERS
     bmi/OutControl.hxx
     bmi/Parameters.hxx
     bmi/SiteVariables.hxx
+    bmi/VarInfo.hxx
     bmi/vecbuf.hpp
     bmi/Watershed.hxx
     ueb/uebpgdecls.h

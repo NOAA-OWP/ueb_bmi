@@ -146,44 +146,41 @@ const std::array<std::string, NPARS> ueb::Parameters::parameter_names{
     "Zw", //Nominal meas. heights for windspeed, defaults to 2 m
 };
 
-const std::map<std::string, std::string> ueb::Parameters::parameter_units{
-    {std::string("irad"),
-     std::string(
-         "DLESS"
-     )                                       }, //  Radiation control flag (0=from ta, 1= input qsi, 2= input qsi,qli 3= input qnet)
-    {"ireadalb",
-     "none"                                  }, //  Albedo reading control flag (0=albedo is computed internally, 1 albedo is read)
-    {"tr",                "degC"             }, // Temperature above which all is rain (3 C)
-    {"ts",                "degC"             }, // Temperature below which all is snow (-1 C)
-    {"ems",               "1"                }, // Emissivity of snow (nominally 0.99)
-    {"cg",                "kJ kg-1 degC-1"   }, //  Ground heat capacity (nominally 2.09 KJ/kg/C)
-    {"z",                 "m"                }, // Nominal meas. heights for air temp. and humidity (2m)
-    {"zo",                "m"                }, //  Surface aerodynamic roughness (m)
-    {"rho",               "kg m-3"           }, // Snow Density (Nominally 450 kg/m^3)
-    {"rhog",              "kg m-3"           }, //  Soil Density (nominally 1700 kg/m^3)
-    {"lc",                "1"                }, // Liquid holding capacity of snow (0.05)
-    {"ks",                "m hr-1"           }, //  Snow Saturated hydraulic conductivity (20 m/hr)
-    {"de",                "m"                }, //  Thermally active depth of soil (0.1 m)
-    {"avo",               "1"                }, //  Visual new snow albedo (0.95)
-    {"anir0",             "1"                }, // NIR new snow albedo (0.65)
-    {"lans",              "W m-1 degC-1 hr-1"}, // The thermal conductivity of fresh (dry) snow (W/m-K)
-    {"lang",              "W m-1 degC-1 hr-1"}, // the thermal conductivity of soil (W/m-K)
-    {"wlf",               "rad hr-1"         }, //  Low frequency fluctuation in deep snow/soil layer
-    {"rd1",               "1"                }, // Amplitude correction coefficient of heat conduction (1)
-    {"dnews",             "m"                }, //  The threshold depth of for new snow (0.001 m)
-    {"emc",               "1"                }, //   Emissivity of canopy
-    {"alpha",             "1"                }, // Scattering coefficient for solar radiation
-    {"alphal",            "1"                }, //   Scattering coefficient for long wave radiation
-    {"g",                 "degree"           }, // leaf orientation with respect to zenith angle
-    {"uc",                "hr-1"             }, //  Unloading rate coefficient (Per hour) (Hedstrom and Pomeroy, 1998)
-    {"as",                "1"                }, //  Fraction of extraterrestrial radiation on cloudy day, Shuttleworth (1993)
-    {"Bs",                "1"                }, //     (as+bs):Fraction of extraterrestrial radiation on clear day, Shuttleworth
-    {"lambda",            "1"                }, // Ratio of direct atm radiation to diffuse, worked out from Dingman
-    {"rimax",             "1"                }, //  Maximum value of Richardson number for stability correction
-    {"wcoeff",            "1"                }, // Wind decay coefficient for the forest
-    {"a",                 "1"                }, // A in Bristow-Campbell formula for atmospheric transmittance
-    {"c",                 "1"                },  // C in Bristow-Campbell formula for atmospheric transmittance
-    {"Zw",                "m"                } // Nominal meas. heights for windspeed, defaults to 2 m
+const std::map<std::string, ueb::VarInfo> ueb::Parameters::parameter_info{
+    // name               {units, description}
+    {"irad",     {"DLESS", "Radiation control flag (0 = estimated from air temperature, 1 = input Qsi, 2 = input Qsi and Qli, 3 = input Qnet)"}},
+    {"ireadalb", {"none", "Albedo reading control flag (0 = albedo computed internally, 1 = albedo read from input)"}},
+    {"tr",       {"degC", "Temperature above which all precipitation is rain (nominally 3 C)"}},
+    {"ts",       {"degC", "Temperature below which all precipitation is snow (nominally -1 C)"}},
+    {"ems",      {"1", "Emissivity of snow (nominally 0.99)"}},
+    {"cg",       {"kJ kg-1 degC-1", "Ground heat capacity (nominally 2.09 kJ/kg/C)"}},
+    {"z",        {"m", "Nominal measurement height for air temperature and humidity (nominally 2 m)"}},
+    {"zo",       {"m", "Surface aerodynamic roughness"}},
+    {"rho",      {"kg m-3", "Snow density (nominally 450 kg/m^3)"}},
+    {"rhog",     {"kg m-3", "Soil density (nominally 1700 kg/m^3)"}},
+    {"lc",       {"1", "Liquid holding capacity of snow (nominally 0.05)"}},
+    {"ks",       {"m hr-1", "Snow saturated hydraulic conductivity (nominally 20 m/hr)"}},
+    {"de",       {"m", "Thermally active depth of soil (nominally 0.1 m)"}},
+    {"avo",      {"1", "Visual (visible band) new snow albedo (nominally 0.95)"}},
+    {"anir0",    {"1", "Near-infrared new snow albedo (nominally 0.65)"}},
+    {"lans",     {"W m-1 degC-1 hr-1", "Thermal conductivity of fresh (dry) snow"}},
+    {"lang",     {"W m-1 degC-1 hr-1", "Thermal conductivity of soil"}},
+    {"wlf",      {"rad hr-1", "Low-frequency fluctuation in the deep snow/soil layer"}},
+    {"rd1",      {"1", "Amplitude correction coefficient of heat conduction (nominally 1)"}},
+    {"dnews",    {"m", "Threshold depth for new snow (nominally 0.001 m)"}},
+    {"emc",      {"1", "Emissivity of canopy"}},
+    {"alpha",    {"1", "Canopy scattering coefficient for solar radiation"}},
+    {"alphal",   {"1", "Canopy scattering coefficient for longwave radiation"}},
+    {"g",        {"degree", "Leaf orientation with respect to zenith angle"}},
+    {"uc",       {"hr-1", "Canopy snow unloading rate coefficient (Hedstrom and Pomeroy, 1998)"}},
+    {"as",       {"1", "Fraction of extraterrestrial radiation reaching the surface on a cloudy day (Shuttleworth, 1993)"}},
+    {"Bs",       {"1", "as + Bs is the fraction of extraterrestrial radiation reaching the surface on a clear day (Shuttleworth, 1993)"}},
+    {"lambda",   {"1", "Ratio of direct to diffuse atmospheric radiation (from Dingman)"}},
+    {"rimax",    {"1", "Maximum Richardson number for the stability correction"}},
+    {"wcoeff",   {"1", "Wind decay coefficient for the forest canopy"}},
+    {"a",        {"1", "A coefficient in the Bristow-Campbell formula for atmospheric transmittance"}},
+    {"c",        {"1", "C coefficient in the Bristow-Campbell formula for atmospheric transmittance"}},
+    {"Zw",       {"m", "Nominal measurement height for wind speed (nominally 2 m)"}},
 };
 
 std::ostream& operator<<(std::ostream& os, ueb::Parameters p) { // operator<<
