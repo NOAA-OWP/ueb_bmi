@@ -54,6 +54,7 @@ ctest --preset standalone        # or, without presets: (cd cmake_build && ctest
 | `serialization_round_trip` | Saving and restoring model state gives the same results as an uninterrupted run |
 | `dlopen_entry_points` | The library loads with `dlopen` (`RTLD_NOW`, as ngen loads it) and exports `bmi_model_create` and `bmi_model_destroy` (`dlsym`). The model isn't run |
 | `install_and_consume` | `cmake --install` into a scratch prefix, then a program built with `pkg-config --cflags --libs uebcxx` compiles and runs. Needs `pkg-config` |
+| `bmi_docs_up_to_date` | `doc/BMI.md` matches what `bmi-docs` would generate now |
 
 On Windows only `run_bmiuebcxx_twdef` and `serialization_round_trip` run: `dlopen_entry_points`
 and `install_and_consume` are skipped.

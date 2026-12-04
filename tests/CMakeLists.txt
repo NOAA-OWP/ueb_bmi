@@ -81,3 +81,12 @@ list(APPEND UEB_EXTRA_FLAGS \"${_ueb_toolchain_flags}\")
 else()
     message(STATUS "pkg-config not found: skipping the install_and_consume test")
 endif()
+
+# doc/BMI.md must match what bmi_introspect generates from the current code.
+add_test(NAME bmi_docs_up_to_date
+         COMMAND ${CMAKE_COMMAND}
+             -DINTROSPECT=$<TARGET_FILE:bmi_introspect>
+             -DEXAMPLE_DIR=${PROJECT_SOURCE_DIR}/examples/bmi_test
+             -DCOMMITTED=${PROJECT_SOURCE_DIR}/doc/BMI.md
+             -DGENERATED=${CMAKE_CURRENT_BINARY_DIR}/BMI.md
+             -P ${CMAKE_CURRENT_SOURCE_DIR}/check_bmi_docs.cmake)
