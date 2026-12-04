@@ -16,6 +16,7 @@
 #                     and bmi_model_destroy even when the parent project hides
 #                     symbols by default
 #   - run_bmiuebcxx   standalone driver: run_bmiuebcxx CONTROL_FILE
+#   - bmi-docs        (not built by default) regenerates doc/BMI.md
 #   - tests           with UEB_BUILD_TESTS=ON (default only in a top-level
 #                     build); run with ctest
 #
@@ -178,6 +179,27 @@ else()
 endif()
 
 add_subdirectory(src)
+
+# -----------------------------------------------------------------------------
+# BMI reference documentation: `make bmi-docs` writes doc/BMI.md.
+# Built by default only with the tests, which check doc/BMI.md against it.
+# Include paths, EWTS and the UEB_USE_EWTS / UEB_SUPPRESS_OUTPUTS defines all
+# come from bmiuebcxx's PUBLIC usage requirements, so this tool compiles the
+# same Logger.hpp and BmiUEB class layout as the library.
+if(UEB_BUILD_TESTS)
+    set(_ueb_introspect_exclude "")
+else()
+    set(_ueb_introspect_exclude EXCLUDE_FROM_ALL)
+endif()
+add_executable(bmi_introspect ${_ueb_introspect_exclude} tools/bmi_docs/bmi_introspect.cxx)
+target_link_libraries(bmi_introspect PRIVATE bmiuebcxx)
+
+add_custom_target(bmi-docs
+    COMMAND bmi_introspect data/ueb/control.dat ${CMAKE_CURRENT_SOURCE_DIR}/doc/BMI.md
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/examples/bmi_test
+    DEPENDS bmi_introspect
+    COMMENT "Generating doc/BMI.md from the UEB BMI interface"
+    VERBATIM)
 
 # -----------------------------------------------------------------------------
 if(UEB_BUILD_TESTS)
