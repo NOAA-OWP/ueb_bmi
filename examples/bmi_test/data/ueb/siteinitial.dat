@@ -53,40 +53,40 @@ subtype: Type of beneath snow substrate encoded as (0 = Ground/Non Glacier, 1=Cl
 gsurf: The fraction of surface melt that runs off (e.g. from a glacier)
 0
 0.0
-b01: Bristow-Campbell B for January (1)
+b01: mean diurnal temperature range (degC) for January (1), used to compute the Bristow-Campbell B
 0
 6.743      
-b02: Bristow-Campbell B for February (2)
+b02: mean diurnal temperature range (degC) for February (2), used to compute the Bristow-Campbell B
 0
 7.927    
-b03: Bristow-Campbell B for March(3)
+b03: mean diurnal temperature range (degC) for March (3), used to compute the Bristow-Campbell B
 0
 8.055  
-b04: Bristow-Campbell B for April (4)
+b04: mean diurnal temperature range (degC) for April (4), used to compute the Bristow-Campbell B
 0
 8.602 
-b05: Bristow-Campbell B for may (5)
+b05: mean diurnal temperature range (degC) for May (5), used to compute the Bristow-Campbell B
 0
 8.43  
-b06: Bristow-Campbell B for June (6)
+b06: mean diurnal temperature range (degC) for June (6), used to compute the Bristow-Campbell B
 0
 9.76
-b07: Bristow-Campbell B for July (7)
+b07: mean diurnal temperature range (degC) for July (7), used to compute the Bristow-Campbell B
 0
 0.0    
-b08:  Bristow-Campbell B for August (8)
+b08: mean diurnal temperature range (degC) for August (8), used to compute the Bristow-Campbell B
 0
 0.0  
-b09: Bristow-Campbell B for September (9)
+b09: mean diurnal temperature range (degC) for September (9), used to compute the Bristow-Campbell B
 0
 0.0   
-b10: Bristow-Campbell B for October (10)
+b10: mean diurnal temperature range (degC) for October (10), used to compute the Bristow-Campbell B
 0
 7.4  
-b11: Bristow-Campbell B for November (11)
+b11: mean diurnal temperature range (degC) for November (11), used to compute the Bristow-Campbell B
 0
 9.14    
-b12: Bristow-Campbell B for December (12)
+b12: mean diurnal temperature range (degC) for December (12), used to compute the Bristow-Campbell B
 0
 6.67 
 ts_last:  degree celsius 

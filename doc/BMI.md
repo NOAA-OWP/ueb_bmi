@@ -81,8 +81,8 @@
 | `Qlns` | float | kJ m-2 hr-1 | 4 | -1 | node | Longwave radiation absorbed at the snow surface |
 | `Qlnc` | float | kJ m-2 hr-1 | 4 | -1 | node | Longwave radiation absorbed in the canopy |
 | `Vz` | float | m s-1 | 4 | -1 | node | Modeled wind speed beneath the canopy at height z above the surface |
-| `Rkinsc` | float | 1 | 4 | -1 | node | Formerly canopy aerodynamic resistance; not currently used |
-| `Rkinc` | float | 1 | 4 | -1 | node | Aerodynamic resistance of the surface below the canopy |
+| `Rkinsc` | float | 1 | 4 | -1 | node | Formerly a canopy turbulent transfer conductance; not currently used |
+| `Rkinc` | float | 1 | 4 | -1 | node | Turbulent transfer conductance below the canopy (1/Rc, stability-corrected) |
 | `Inmax` | float | m | 4 | -1 | node | Interception capacity: maximum snow the canopy can hold during a snowfall |
 | `intc` | float | m hr-1 | 4 | -1 | node | Interception flux: precipitation intercepted by the canopy |
 | `ieff` | float | 1 | 4 | -1 | node | Interception efficiency: fraction of precipitation intercepted by the canopy |
@@ -180,18 +180,18 @@ Read by position from the site/initial-conditions file named in the control file
 | 16 | `subalb` | 1 | Albedo (fraction 0-1) of the substrate beneath the snow (ground or glacier) |
 | 17 | `subtype` | none | Substrate type beneath the snow (0 = ground/non-glacier, 1 = clean ice/glacier, 2 = debris-covered ice/glacier, 3 = glacier snow accumulation zone) |
 | 18 | `gsurf` | 1 | Fraction of surface melt that runs off (e.g. from a glacier) |
-| 19 | `b01` | degC | Bristow-Campbell B for January |
-| 20 | `b02` | degC | Bristow-Campbell B for February |
-| 21 | `b03` | degC | Bristow-Campbell B for March |
-| 22 | `b04` | degC | Bristow-Campbell B for April |
-| 23 | `b05` | degC | Bristow-Campbell B for May |
-| 24 | `b06` | degC | Bristow-Campbell B for June |
-| 25 | `b07` | degC | Bristow-Campbell B for July |
-| 26 | `b08` | degC | Bristow-Campbell B for August |
-| 27 | `b09` | degC | Bristow-Campbell B for September |
-| 28 | `b10` | degC | Bristow-Campbell B for October |
-| 29 | `b11` | degC | Bristow-Campbell B for November |
-| 30 | `b12` | degC | Bristow-Campbell B for December |
+| 19 | `b01` | degC | Mean diurnal temperature range for January, from which the Bristow-Campbell B is computed |
+| 20 | `b02` | degC | Mean diurnal temperature range for February, from which the Bristow-Campbell B is computed |
+| 21 | `b03` | degC | Mean diurnal temperature range for March, from which the Bristow-Campbell B is computed |
+| 22 | `b04` | degC | Mean diurnal temperature range for April, from which the Bristow-Campbell B is computed |
+| 23 | `b05` | degC | Mean diurnal temperature range for May, from which the Bristow-Campbell B is computed |
+| 24 | `b06` | degC | Mean diurnal temperature range for June, from which the Bristow-Campbell B is computed |
+| 25 | `b07` | degC | Mean diurnal temperature range for July, from which the Bristow-Campbell B is computed |
+| 26 | `b08` | degC | Mean diurnal temperature range for August, from which the Bristow-Campbell B is computed |
+| 27 | `b09` | degC | Mean diurnal temperature range for September, from which the Bristow-Campbell B is computed |
+| 28 | `b10` | degC | Mean diurnal temperature range for October, from which the Bristow-Campbell B is computed |
+| 29 | `b11` | degC | Mean diurnal temperature range for November, from which the Bristow-Campbell B is computed |
+| 30 | `b12` | degC | Mean diurnal temperature range for December, from which the Bristow-Campbell B is computed |
 | 31 | `ts_last` | degC | Snow surface temperature at the last time step of the previous day (-9999 if unknown) |
 | 32 | `longitude` | degree | Longitude |
 

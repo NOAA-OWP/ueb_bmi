@@ -19,8 +19,10 @@ It does not model infiltration, soil moisture, runoff, groundwater or routing. I
 `SWIT` (surface water input: rain plus melt reaching the ground, `m hr-1`), is meant to feed a
 rainfall-runoff model such as CFE in place of raw precipitation.
 
-The model core is gridded, inherited from UEBGrid. Through BMI, and in ngen, UEB runs lumped:
-one cell per catchment, using a one-cell watershed file.
+The model physics in `src/ueb/` comes from David Tarboton's C++ UEB,
+[dtarb/UEB](https://github.com/dtarb/UEB) (copied at commit `7761c4f`; MIT License). Its core is
+gridded. Through BMI, and in ngen, UEB runs lumped: one cell per catchment, using a one-cell
+watershed file.
 
 ## What gets built
 
@@ -74,6 +76,20 @@ Add UEB as a `bmi_c++` module in the realization: `library_file` points at `libb
 names to ngen's in `variables_names_map`. `examples/bmi_test` shows UEB coupled with SLOTH, PET
 and CFE in a multi-module formulation.
 
+Under ngen, UEB also needs:
+
+- **The run's timing from ngen.** UEB takes the start time, end time and time step through its
+  `ngen_realization_start_time`, `ngen_realization_end_time` and `ngen_realization_dt` inputs, which
+  replace the control file's timing once all three arrive. NGWPC's ngen passes them; NOAA-OWP
+  ngen doesn't yet, and stops with "cannot find available data provider".
+- **Specific humidity in `qair`** (kg/kg), from which UEB derives relative humidity. ngen
+  supplies specific humidity under the standard name
+  `atmosphere_air_water~vapor__relative_saturation`; map that name to `qair`.
+- **`Zw` in `param.dat`**, the height of the wind measurement (10 m for AORC forcing). Without
+  it the value is undefined.
+- **A UTC offset of 0** in the control file: ngen's times are UTC, and UEB uses the offset for
+  solar geometry.
+
 ## BMI reference
 
 [doc/BMI.md](doc/BMI.md) lists every BMI input and output variable, with type, units, grid and
@@ -95,11 +111,15 @@ serialization).
 
 The model writes its outputs into the working directory, so run the examples from a copy.
 
+`examples/bmi_test` needs its library paths edited before it runs, and has known problems: its
+`param.dat` has no `Zw`, CFE's precipitation mapping is misspelled so CFE reads the forcing
+precipitation rather than UEB's `SWIT`, and its forcing produces no snow.
+
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `src/ueb/` | Model physics and file readers (from UEBGrid) |
+| `src/ueb/` | Model physics and file readers (from dtarb/UEB) |
 | `src/bmi/` | BMI implementation, configuration classes, variable tables, standalone driver |
 | `src/utilities/` | Logging (EWTS or stdout) |
 | `tools/bmi_docs/` | Generator for `doc/BMI.md` |
@@ -119,3 +139,5 @@ The model writes its outputs into the working directory, so run the examples fro
 
 1. [TERMS](TERMS.md)
 2. [LICENSE](LICENSE)
+3. The code in `src/ueb/` is from [dtarb/UEB](https://github.com/dtarb/UEB), under the MIT
+   License.
