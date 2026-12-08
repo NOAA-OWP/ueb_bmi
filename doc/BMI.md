@@ -19,11 +19,11 @@
 
 | Name | Type | Units | Item size (B) | Grid | Location | Description |
 |---|---|---|---|---|---|---|
-| `Prec` | float | m hr-1 | 4 | -1 | node | Precipitation |
-| `Ta` | float | degC | 4 | -1 | node | Air temperature |
-| `Qsi` | float | kJ m-2 hr-1 | 4 | -1 | node | Incoming shortwave radiation on a horizontal surface above the snow and canopy, if present |
-| `Qli` | float | kJ m-2 hr-1 | 4 | -1 | node | Incoming longwave radiation above the snow and canopy, if present |
-| `AP` | float | Pa | 4 | -1 | node | Air pressure |
+| `Prec` | float | m hr-1 | 4 | -1 | node | Precipitation, as water equivalent (always used) |
+| `Ta` | float | degC | 4 | -1 | node | Air temperature (used with sub-daily inputs; with daily inputs it is computed from Tmin and Tmax) |
+| `Qsi` | float | kJ m-2 hr-1 | 4 | -1 | node | Incoming shortwave radiation on a horizontal surface above the snow and canopy, if present (used only if irad = 1 or 2; a negative value, such as a -9999 missing-data flag, falls back to the estimate from air temperature for that step) |
+| `Qli` | float | kJ m-2 hr-1 | 4 | -1 | node | Incoming longwave radiation above the snow and canopy, if present (used only if irad = 2) |
+| `AP` | float | Pa | 4 | -1 | node | Air pressure at the surface (always used) |
 | `qair` | float | kg/kg | 4 | -1 | (empty) | Specific humidity |
 | `uebv2d` | float | m s-1 | 4 | -1 | (empty) | V (northward) component of wind |
 | `uebu2d` | float | m s-1 | 4 | -1 | (empty) | U (eastward) component of wind |
@@ -116,9 +116,31 @@ Handled by `GetValue`/`SetValue` but not listed by `GetInputVarNames`/`GetOutput
 | `serialization_free` | int | 4 | SetValue (any value): release the internal serialized state buffer |
 | `reset_time` | double | 8 | SetValue (any value): reset the model clock to the configured start time |
 
+## Control file
+
+The file passed to `Initialize`. It names the other input files and sets the run period. Lines are read in this order. File names are used as written, so relative paths are relative to the working directory (ngen's, under ngen). Under ngen, the `ngen_realization_*` inputs replace lines 9 to 11 once all three are set.
+
+| Line | Values | Description |
+|---|---|---|
+| 1 | text | Header; not read |
+| 2 | file name | Parameter file (param.dat) |
+| 3 | file name | Site variable and initial condition file (siteinitial.dat) |
+| 4 | file name | Forcing input control file (inputcontrol.dat) |
+| 5 | file name | Output control file (outputcontrol.dat) |
+| 6 | file name | Aggregated output netCDF file, written at Finalize when the output control file requests aggregated outputs |
+| 7 | file name | Watershed netCDF file: the model grid and its active cells |
+| 8 | var y x | Names of the watershed variable and of its y and x coordinate variables in the watershed file, separated by spaces |
+| 9 | yyyy mm dd hh.h | Start date and hour, in the time zone given by the UTC offset |
+| 10 | yyyy mm dd hh.h | End date and hour, in the same time zone |
+| 11 | number | Time step, in hours |
+| 12 | number | UTC offset, in hours: the offset subtracted from input times to get UTC (-7 for US Mountain Standard Time; 0 for UTC times, as under ngen). Solar geometry uses local solar time, UTC + longitude / 15 |
+| 13 | 0 or 1 | Forcing input mode: 0 = sub-daily values for each time step; 1 = one value per day for every forcing (Prec still in m hr-1). In daily mode Ta is not read: it follows a sine curve between Tmin at 03:00 and Tmax at 15:00 local solar time |
+| 14 | t y x | Output time stride (netCDF and aggregated outputs keep every t-th step), then a y step and an x step that are read but not used. Optional, default 1 1 1 |
+| 15 | d a | Dimension order of the netCDF outputs (d) and of the aggregated output (a): 0 = time, y, x; 1 = y, x, time; 2 = x, time, y. Optional, default 0 1 |
+
 ## Model parameters (33)
 
-Read by position from the `param.dat` file named in the control file (one label line, then one value line, per parameter).
+Read from the parameter file named on line 2 of the control file. The first line is a header. Then each parameter, in the order below, takes two lines: a label (`name: description`) and the value. Labels are not checked: values are read by position.
 
 | # | Name | Units | Description |
 |---|---|---|---|
@@ -158,7 +180,15 @@ Read by position from the `param.dat` file named in the control file (one label 
 
 ## Site variables (32)
 
-Read by position from the site/initial-conditions file named in the control file.
+Read from the site file named on line 3 of the control file. The first line is a header. Then each variable, in the order below, takes a label line (`name: description`, not checked), a type line, and for types 0 and 1 a value line:
+
+| Type | Value line |
+|---|---|
+| -1 | None: the built-in default in `readSiteVars` (`src/ueb/uebinputs.cpp`) is used |
+| 0 | One number, used for every cell |
+| 1 | A netCDF file name and the name of the 2-D variable in it, separated by a space. Its y and x coordinates must match the watershed file's |
+
+A lumped catchment uses type 0 throughout.
 
 | # | Name | Units | Description |
 |---|---|---|---|
@@ -175,8 +205,8 @@ Read by position from the site/initial-conditions file named in the control file
 | 11 | `Sbar` | kg m-2 | Maximum snow load held per unit branch area |
 | 12 | `ycage` | none | Forest age flag for the wind speed profile parameterization |
 | 13 | `slope` | degree | Terrain slope |
-| 14 | `aspect` | degree | Terrain aspect |
-| 15 | `latitude` | degree | Latitude |
+| 14 | `aspect` | degree | Terrain aspect, clockwise from north |
+| 15 | `latitude` | degree | Latitude (positive north) |
 | 16 | `subalb` | 1 | Albedo (fraction 0-1) of the substrate beneath the snow (ground or glacier) |
 | 17 | `subtype` | none | Substrate type beneath the snow (0 = ground/non-glacier, 1 = clean ice/glacier, 2 = debris-covered ice/glacier, 3 = glacier snow accumulation zone) |
 | 18 | `gsurf` | 1 | Fraction of surface melt that runs off (e.g. from a glacier) |
@@ -193,27 +223,53 @@ Read by position from the site/initial-conditions file named in the control file
 | 29 | `b11` | degC | Mean diurnal temperature range for November, from which the Bristow-Campbell B is computed |
 | 30 | `b12` | degC | Mean diurnal temperature range for December, from which the Bristow-Campbell B is computed |
 | 31 | `ts_last` | degC | Snow surface temperature at the last time step of the previous day (-9999 if unknown) |
-| 32 | `longitude` | degree | Longitude |
+| 32 | `longitude` | degree | Longitude (negative west); with the UTC offset, sets local solar time for the solar geometry |
 
 ## Forcing variables (13)
 
-Configured in `inputcontrol.dat`. Each entry has an input type code followed by a value or file name.
+Read from the forcing input control file named on line 4 of the control file. The first line is a header. Then each forcing, in the order below, takes three lines: a label (`name: description`, not checked), an input type, and a value line:
+
+| Type | Source | Value line |
+|---|---|---|
+| -1 | Computed by the model (RH only, from Vp) | A placeholder number |
+| 0 | Time-series text file, one value for all cells | The file name |
+| 1 | netCDF time series, per cell | Base file name, variable name, time dimension name, number of files. With base `prec` and 2 files, `prec0.nc` and `prec1.nc` are read in order. Their y and x coordinates must match the watershed file's |
+| 2 | Constant | The value |
+| 3 | Set by the framework through `SetValue` (ngen) | A placeholder number, used until the first `SetValue` |
+
+A time-series text file has a header line, then one line per time step: year, month, day, hour (a whole number) and the value, separated by whitespace. The dates are not checked: values are used in order from the start of the run, so the file must start at the run's start time and have no gaps (missing values are not handled). All times, in text and netCDF files, are in the time zone given by the control file's UTC offset. irad and ireadalb (parameters) and the control file's input mode decide which forcings are used; see the descriptions below. Type 3 works only for forcings that are BMI inputs (see the input variables table); under ngen, RH is derived from `qair` and v from `uebu2d` and `uebv2d`.
 
 | # | Name | Units | Description |
 |---|---|---|---|
-| 1 | `Prec` | m hr-1 | Precipitation |
-| 2 | `Ta` | degC | Air temperature |
-| 3 | `Tmin` | degC | Minimum air temperature |
-| 4 | `Tmax` | degC | Maximum air temperature |
-| 5 | `v` | m s-1 | Wind speed at height z above the snow surface, or above the top of the canopy if present |
-| 6 | `RH` | 1 | Relative humidity at height z above the snow surface, or above the top of the canopy if present |
-| 7 | `Vp` | Pa | Air vapor pressure |
-| 8 | `AP` | Pa | Air pressure |
-| 9 | `Qsi` | kJ m-2 hr-1 | Incoming shortwave radiation on a horizontal surface above the snow and canopy, if present |
-| 10 | `Qli` | kJ m-2 hr-1 | Incoming longwave radiation above the snow and canopy, if present |
+| 1 | `Prec` | m hr-1 | Precipitation, as water equivalent (always used) |
+| 2 | `Ta` | degC | Air temperature (used with sub-daily inputs; with daily inputs it is computed from Tmin and Tmax) |
+| 3 | `Tmin` | degC | Daily minimum air temperature. With daily inputs, sets the low point of the diurnal Ta curve. With sub-daily inputs from a file, the day's minimum is the lower of this value and the day's Ta values |
+| 4 | `Tmax` | degC | Daily maximum air temperature. With daily inputs, sets the high point of the diurnal Ta curve. With sub-daily inputs from a file, the day's maximum is the higher of this value and the day's Ta values |
+| 5 | `v` | m s-1 | Wind speed at height z above the snow surface, or above the top of the canopy if present (always used) |
+| 6 | `RH` | 1 | Relative humidity at height z above the snow surface, or above the top of the canopy if present. Input type -1 computes it from Vp and Ta; values above 1 are set to 0.99 |
+| 7 | `Vp` | Pa | Air vapor pressure (used only when RH has input type -1) |
+| 8 | `AP` | Pa | Air pressure at the surface (always used) |
+| 9 | `Qsi` | kJ m-2 hr-1 | Incoming shortwave radiation on a horizontal surface above the snow and canopy, if present (used only if irad = 1 or 2; a negative value, such as a -9999 missing-data flag, falls back to the estimate from air temperature for that step) |
+| 10 | `Qli` | kJ m-2 hr-1 | Incoming longwave radiation above the snow and canopy, if present (used only if irad = 2) |
 | 11 | `Qnet` | kJ m-2 hr-1 | Net radiation on a horizontal surface above the snow and canopy, if present (required only if irad = 3) |
-| 12 | `Qg` | kJ m-2 hr-1 | Ground heat flux |
+| 12 | `Qg` | kJ m-2 hr-1 | Ground heat flux (always used) |
 | 13 | `Snowalb` | 1 | Snow albedo, the fraction (0-1) of incident solar radiation reflected by the snow surface (input only if ireadalb = 1; otherwise computed from snow surface age) |
+
+## Output control file
+
+Read from the file named on line 5 of the control file. Outputs are written at `Finalize`, into files named here, unless the library is built with `UEB_SUPPRESS_OUTPUTS`. Under ngen, use counts of 0 or that build option so UEB writes no files of its own. The first line is a header; then three groups, each a count line followed by that many entry lines:
+
+| Group | Entry line | Output |
+|---|---|---|
+| Point outputs | y index, x index (0-based cell indices in the watershed grid), file name | A text file with every output at every time step for that cell: a header line, then one row per step in the order of the output names (`Year` to `errMB`) |
+| netCDF outputs | output name, file name, units | A netCDF file of that output for every cell, with the units string as given |
+| Aggregated outputs | output name, units, `SUM` or `AVE` | One series per watershed zone, the sum or average over the zone's cells, written to the aggregated output file (control file line 6) |
+
+Output names are those in the output variables table above except `SWE_kg_m2` and `SWIT_mm`, plus `Ta`, `RH`, `Qsi` and `Qli`, which the BMI doesn't list as outputs because forcings use those names. Text after the expected values on a line is ignored, so lines can carry comments.
+
+## Watershed file
+
+The netCDF file named on line 7 of the control file. Its 2-D integer variable (line 8 names it and its y and x coordinate variables) defines the grid. Every cell not equal to the variable's `_FillValue` is modeled. Its value is the zone the cell is aggregated into; when aggregated outputs are requested, zones must be numbered 1, 2, 3 and so on. A lumped catchment is a 1 x 1 grid with value 1, as in `watershed_onecell.nc` in the examples.
 
 ## Consistency checks
 

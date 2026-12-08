@@ -17,6 +17,7 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 - A description for every BMI variable, kept with its units in the metadata tables (`src/bmi/VarInfo.hxx`).
 - `doc/BMI.md`, a reference for the BMI generated from the model's own getters by `cmake --build <build dir> --target bmi-docs`, and a test that fails when it's out of date.
 - `README.md`, replacing the template placeholder.
+- `doc/BMI.md` documents the layout of every input file: the control file line by line (from `ueb::ControlFile::file_lines`), the parameter, site and forcing files with their type codes, the time-series text format, the output control file and the watershed file. Forcing and site descriptions say when each forcing is used and give the sign conventions for aspect, latitude and longitude. Based on upstream UEB's *UEB Parallel Input/Output Settings* document, checked against the readers.
 
 ### Changed
 

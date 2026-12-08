@@ -191,8 +191,8 @@ const std::map<std::string, ueb::VarInfo> ueb::SiteVariables::site_var_info{
     {"Sbar",      {"kg m-2", "Maximum snow load held per unit branch area"}},
     {"ycage",     {"none", "Forest age flag for the wind speed profile parameterization"}},
     {"slope",     {"degree", "Terrain slope"}},
-    {"aspect",    {"degree", "Terrain aspect"}},
-    {"latitude",  {"degree", "Latitude"}},
+    {"aspect",    {"degree", "Terrain aspect, clockwise from north"}},
+    {"latitude",  {"degree", "Latitude (positive north)"}},
     {"subalb",    {"1", "Albedo (fraction 0-1) of the substrate beneath the snow (ground or glacier)"}},
     {"subtype",   {"none", "Substrate type beneath the snow (0 = ground/non-glacier, 1 = clean ice/glacier, 2 = debris-covered ice/glacier, 3 = glacier snow accumulation zone)"}},
     {"gsurf",     {"1", "Fraction of surface melt that runs off (e.g. from a glacier)"}},
@@ -209,7 +209,7 @@ const std::map<std::string, ueb::VarInfo> ueb::SiteVariables::site_var_info{
     {"b11",       {"degC", "Mean diurnal temperature range for November, from which the Bristow-Campbell B is computed"}},
     {"b12",       {"degC", "Mean diurnal temperature range for December, from which the Bristow-Campbell B is computed"}},
     {"ts_last",   {"degC", "Snow surface temperature at the last time step of the previous day (-9999 if unknown)"}},
-    {"longitude", {"degree", "Longitude"}},
+    {"longitude", {"degree", "Longitude (negative west); with the UTC offset, sets local solar time for the solar geometry"}},
 };
 
 std::ostream& operator<<(std::ostream& os, ueb::SiteVariables p) { // operator<<

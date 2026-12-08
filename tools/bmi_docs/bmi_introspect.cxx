@@ -2,8 +2,8 @@
 //
 // The model is initialized with an example control file and then queried
 // through its own BMI getters, so the output reflects exactly what a framework
-// such as ngen sees. Parameter and site-variable tables come from the static
-// name/unit tables in src/bmi/.
+// such as ngen sees. Parameter, site-variable, forcing and control-file tables
+// come from the static tables in src/bmi/; the file-format notes are written here.
 //
 // Usage: bmi_introspect <control_file> <output.md>
 // Run it from the directory the control file's relative paths are based on
@@ -14,6 +14,7 @@
 #include <vector>  // bmi.hxx needs <vector> before it is included
 
 #include "bmi_ueb.hxx"
+#include "ControlFile.hxx"
 #include "ForcingVariables.hxx"
 #include "OutControl.hxx"
 #include "Parameters.hxx"
@@ -198,8 +199,22 @@ int main(int argc, char** argv) {
     }
     o << "\n";
 
+    o << "## Control file\n\n"
+      << "The file passed to `Initialize`. It names the other input files and sets the run period. "
+      << "Lines are read in this order. File names are used as written, so relative paths are relative to "
+      << "the working directory (ngen's, under ngen). Under ngen, the `ngen_realization_*` inputs replace "
+      << "lines 9 to 11 once all three are set.\n\n"
+      << "| Line | Values | Description |\n|---|---|---|\n";
+    for (size_t i = 0; i < ueb::ControlFile::file_lines.size(); ++i) {
+        const auto& l = ueb::ControlFile::file_lines[i];
+        o << "| " << i + 1 << " | " << md(l.values) << " | " << md(l.description) << " |\n";
+    }
+    o << "\n";
+
     o << "## Model parameters (" << NPARS << ")\n\n"
-      << "Read by position from the `param.dat` file named in the control file (one label line, then one value line, per parameter).\n\n"
+      << "Read from the parameter file named on line 2 of the control file. The first line is a header. "
+      << "Then each parameter, in the order below, takes two lines: a label (`name: description`) and the value. "
+      << "Labels are not checked: values are read by position.\n\n"
       << "| # | Name | Units | Description |\n|---|---|---|---|\n";
     for (int i = 0; i < NPARS; ++i) {
         const auto& n = ueb::Parameters::parameter_names[i];
@@ -208,7 +223,15 @@ int main(int argc, char** argv) {
     o << "\n";
 
     o << "## Site variables (" << NSITEVARS << ")\n\n"
-      << "Read by position from the site/initial-conditions file named in the control file.\n\n"
+      << "Read from the site file named on line 3 of the control file. The first line is a header. "
+      << "Then each variable, in the order below, takes a label line (`name: description`, not checked), "
+      << "a type line, and for types 0 and 1 a value line:\n\n"
+      << "| Type | Value line |\n|---|---|\n"
+      << "| -1 | None: the built-in default in `readSiteVars` (`src/ueb/uebinputs.cpp`) is used |\n"
+      << "| 0 | One number, used for every cell |\n"
+      << "| 1 | A netCDF file name and the name of the 2-D variable in it, separated by a space. "
+      << "Its y and x coordinates must match the watershed file's |\n\n"
+      << "A lumped catchment uses type 0 throughout.\n\n"
       << "| # | Name | Units | Description |\n|---|---|---|---|\n";
     for (int i = 0; i < NSITEVARS; ++i) {
         const auto& n = ueb::SiteVariables::site_var_names[i];
@@ -217,13 +240,54 @@ int main(int argc, char** argv) {
     o << "\n";
 
     o << "## Forcing variables (" << NFORCS << ")\n\n"
-      << "Configured in `inputcontrol.dat`. Each entry has an input type code followed by a value or file name.\n\n"
+      << "Read from the forcing input control file named on line 4 of the control file. The first line is a header. "
+      << "Then each forcing, in the order below, takes three lines: a label (`name: description`, not checked), "
+      << "an input type, and a value line:\n\n"
+      << "| Type | Source | Value line |\n|---|---|---|\n"
+      << "| -1 | Computed by the model (RH only, from Vp) | A placeholder number |\n"
+      << "| 0 | Time-series text file, one value for all cells | The file name |\n"
+      << "| 1 | netCDF time series, per cell | Base file name, variable name, time dimension name, number of files. "
+      << "With base `prec` and 2 files, `prec0.nc` and `prec1.nc` are read in order. Their y and x coordinates must match the watershed file's |\n"
+      << "| 2 | Constant | The value |\n"
+      << "| 3 | Set by the framework through `SetValue` (ngen) | A placeholder number, used until the first `SetValue` |\n\n"
+      << "A time-series text file has a header line, then one line per time step: year, month, day, "
+      << "hour (a whole number) and the value, separated by whitespace. The dates are not checked: values are "
+      << "used in order from the start of the run, so the file must start at the run's start time and have "
+      << "no gaps (missing values are not handled). All times, in text and netCDF files, are in the time "
+      << "zone given by the control file's UTC offset. irad and ireadalb (parameters) and the control file's "
+      << "input mode decide which forcings are used; see the descriptions below. Type 3 works only for forcings "
+      << "that are BMI inputs (see the input variables table); under ngen, RH is derived from `qair` and v "
+      << "from `uebu2d` and `uebv2d`.\n\n"
       << "| # | Name | Units | Description |\n|---|---|---|---|\n";
     for (int i = 0; i < NFORCS; ++i) {
         const auto& n = ueb::ForcingVariables::forcing_var_names[i];
         o << "| " << i + 1 << " | `" << n << "` | " << md(infoOf({kForcing}, n).units) << " | " << md(infoOf({kForcing}, n).description) << " |\n";
     }
     o << "\n";
+
+    o << "## Output control file\n\n"
+      << "Read from the file named on line 5 of the control file. Outputs are written at `Finalize`, "
+      << "into files named here, unless the library is built with `UEB_SUPPRESS_OUTPUTS`. "
+      << "Under ngen, use counts of 0 or that build option so UEB writes no files of its own. "
+      << "The first line is a header; then three groups, each a count line followed by that many entry lines:\n\n"
+      << "| Group | Entry line | Output |\n|---|---|---|\n"
+      << "| Point outputs | y index, x index (0-based cell indices in the watershed grid), file name | "
+      << "A text file with every output at every time step for that cell: a header line, then one row per step "
+      << "in the order of the output names (`Year` to `errMB`) |\n"
+      << "| netCDF outputs | output name, file name, units | A netCDF file of that output for every cell, "
+      << "with the units string as given |\n"
+      << "| Aggregated outputs | output name, units, `SUM` or `AVE` | One series per watershed zone, the sum or "
+      << "average over the zone's cells, written to the aggregated output file (control file line 6) |\n\n"
+      << "Output names are those in the output variables table above except `SWE_kg_m2` and `SWIT_mm`, "
+      << "plus `Ta`, `RH`, `Qsi` and `Qli`, which the BMI doesn't list as outputs because forcings use those names. "
+      << "Text after the expected values on a line is ignored, so lines can carry comments.\n\n";
+
+    o << "## Watershed file\n\n"
+      << "The netCDF file named on line 7 of the control file. Its 2-D integer variable (line 8 names it and its "
+      << "y and x coordinate variables) defines the grid. Every cell not equal to the variable's `_FillValue` is "
+      << "modeled. Its value is the zone the cell is aggregated into; when aggregated outputs are requested, "
+      << "zones must be numbered 1, 2, 3 and so on. "
+      << "A lumped catchment is a 1 x 1 grid with value 1, as in `watershed_onecell.nc` in the examples.\n\n";
 
     if (!badGrid.empty()) {
         std::string list;

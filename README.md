@@ -52,22 +52,13 @@ and time step:
 |---|---|
 | Parameter file (`param.dat`) | Model parameters |
 | Site file (`siteinitial.dat`) | Site variables (location, canopy, slope, …) and initial state |
-| Input control (`inputcontrol.dat`) | Where each forcing comes from (see below) |
+| Input control (`inputcontrol.dat`) | Where each forcing comes from: computed, a text or netCDF time series, a constant, or ngen through BMI `SetValue` |
 | Output control (`outputcontrol.dat`) | Point and netCDF outputs written at the end of the run |
 | Watershed netCDF | The grid and active cells |
 
 The `.dat` files are read **by position**: each entry is a label line followed by its value
-line(s), so entries must stay in the documented order.
-
-Each forcing in `inputcontrol.dat` has an input type:
-
-| Type | Source |
-|---|---|
-| -1 | Computed by the model |
-| 0 | Time-series text file |
-| 1 | netCDF |
-| 2 | Constant value |
-| 3 | Supplied by the framework through BMI `SetValue` (ngen) |
+line(s), so entries must stay in the documented order. [doc/BMI.md](doc/BMI.md) gives the
+layout of every file, line by line, with the input type codes and each variable's meaning.
 
 ## Use with ngen
 
@@ -93,7 +84,9 @@ Under ngen, UEB also needs:
 ## BMI reference
 
 [doc/BMI.md](doc/BMI.md) lists every BMI input and output variable, with type, units, grid and
-description, plus the parameter, site-variable and forcing tables. It is generated from the code:
+description, and the layout of every input file: the control file line by line, the parameter,
+site-variable and forcing files with their type codes, the output control file and the watershed
+file. It is generated from the code:
 
 ```bash
 cmake --build cmake_build --target bmi-docs
