@@ -1,0 +1,7 @@
+# LeakSanitizer suppressions for ueb-bmi's tests.
+# Use with: LSAN_OPTIONS=suppressions=<this file>
+#
+# netCDF-C leaks small allocations from NC_infermodel on every nc_open and
+# nc_create (seen with 4.10.1). Every leak the tests report on macOS
+# (`leaks --atExit`) comes from there, none from UEB itself.
+leak:NC_infermodel

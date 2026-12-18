@@ -423,33 +423,6 @@ int readwsncFile(
     int &xdim,
     int &fillVal
 ); //, std::set<int> zValues,  float * z_ycor, float *z_xcor)
-#ifdef MPI_PARALLEL
-int Write3DNC(
-    const char *FILE_NAME,
-    const char *VAR_NAME,
-    const char *xcor_NAME,
-    const char *ycor_NAME,
-    const char *tcor_NAME,
-    float *xcorvar,
-    float *ycorvar,
-    float *tcorvar,
-    float ***pvar_out,
-    MPI::Intracomm inpComm,
-    MPI::Info inpInfo
-);
-#else
-int Write3DNC(
-    const char *FILE_NAME,
-    const char *VAR_NAME,
-    const char *xcor_NAME,
-    const char *ycor_NAME,
-    const char *tcor_NAME,
-    float *xcorvar,
-    float *ycorvar,
-    float *tcorvar,
-    float ***pvar_out
-);
-#endif // MPI_PARALLEL
 // read 3d nc to contiguous array;  y,x,time coordinate names are same as index names
 #ifdef MPI_PARALLEL
 int read3DNC_Contiguous(

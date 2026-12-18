@@ -1,0 +1,173 @@
+#
+# Build ueb-bmi and run its ctest suite.
+#
+# What this covers:
+#   - standards:   C++17 (the minimum) and C++20 (what ngen builds with), so
+#                  code that breaks under C++20 fails here, not in ngen.
+#   - compilers:   GCC and Clang on Linux (ngen is tested with both), Apple
+#                  Clang on macOS. Warnings are errors in every job.
+#   - runners:     the ones NOAA-OWP/ngen's test_and_validate.yml uses:
+#                  ubuntu-24.04, macos-15 and macos-26. Keep them in step.
+#   - macOS:       one job per macOS version, as in ngen: GitHub's macOS arm64
+#                  runners are scarce (ngen issue #1098), and with one job per
+#                  configuration most macOS jobs waited 15 minutes for a runner
+#                  and were cancelled. Each job runs every configuration in
+#                  its own build directory.
+#   - sanitizers:  Debug + ASan/UBSan on Linux (GCC, with LeakSanitizer) and
+#                  macOS (Apple Clang), because the model core is legacy
+#                  C-style array code.
+# The ctest suite also checks the install layout and uebcxx.pc
+# (install_and_consume).
+#
+# -Werror is set here with CMAKE_COMPILE_WARNING_AS_ERROR, not in
+# CMakeLists.txt or the presets: a new compiler's new warning should fail this
+# CI, not someone's ngen build.
+#
+# Not here on purpose: a full ngen build and run (the ngen_integration.yaml
+# used by other NOAA-OWP modules). ngen builds UEB as an extern module with
+# hidden visibility by default, and its ExternLibLoad.bmiuebcxx test checks
+# that bmi_model_create is still exported and loads with RTLD_NOW. Imitating
+# that here could only check that src/CMakeLists.txt's visibility override is
+# still present.
+#
+name: CI
+
+on:
+  push:
+    branches: [master, development]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: C++${{ matrix.cxx_standard }} (ubuntu-24.04, ${{ matrix.cxx }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # ubuntu-24.04, not 22.04: 22.04's Boost is 1.74, older than the 1.79
+        # this project requires.
+        cxx: [g++, clang++]
+        cxx_standard: [17, 20]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libboost-serialization-dev libnetcdf-dev pkg-config
+
+      # The standalone preset sets UEB_FETCH_BMICXX=ON, which downloads
+      # bmi.hxx at a pinned, hash-checked commit.
+      - name: Configure
+        run: >
+          cmake --preset standalone
+          -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+          -DCMAKE_CXX_STANDARD=${{ matrix.cxx_standard }}
+          -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+
+      - name: Build
+        run: cmake --build --preset standalone --parallel
+
+      - name: Test
+        run: ctest --preset standalone
+
+  linux-sanitizers:
+    name: ASan + UBSan + LSan (ubuntu-24.04, g++)
+    runs-on: ubuntu-24.04
+    env:
+      SAN_FLAGS: -fsanitize=address,undefined -fno-omit-frame-pointer
+      # UBSan findings fail the test instead of only printing.
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+      # The suppressions cover netCDF-C's own leaks, not UEB's.
+      LSAN_OPTIONS: suppressions=${{ github.workspace }}/tests/sanitizers/lsan.supp:print_suppressions=0
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libboost-serialization-dev libnetcdf-dev pkg-config
+
+      - name: Configure
+        run: >
+          cmake --preset standalone-debug
+          -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+          "-DCMAKE_CXX_FLAGS=$SAN_FLAGS"
+          "-DCMAKE_EXE_LINKER_FLAGS=$SAN_FLAGS"
+          "-DCMAKE_SHARED_LINKER_FLAGS=$SAN_FLAGS"
+
+      - name: Build
+        run: cmake --build --preset standalone-debug --parallel
+
+      - name: Test
+        run: ctest --preset standalone-debug
+
+  # One job per macOS version (see the header). Each configuration's steps run
+  # as long as the dependencies installed, so one failure doesn't hide the
+  # others; each Test step runs only if its own Build succeeded.
+  macos:
+    name: ${{ matrix.os }} (C++17, C++20, ASan + UBSan)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    env:
+      SAN_FLAGS: -fsanitize=address,undefined -fno-omit-frame-pointer
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies
+        id: deps
+        run: brew install boost netcdf pkgconf
+
+      - name: Configure and build C++17
+        id: build17
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          cmake --preset standalone -B cmake_build_cxx17 \
+            -DCMAKE_CXX_STANDARD=17 -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+          cmake --build cmake_build_cxx17 --parallel
+
+      - name: Test C++17
+        if: ${{ !cancelled() && steps.build17.outcome == 'success' }}
+        run: ctest --test-dir cmake_build_cxx17 --output-on-failure
+
+      - name: Configure and build C++20
+        id: build20
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          cmake --preset standalone -B cmake_build_cxx20 \
+            -DCMAKE_CXX_STANDARD=20 -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+          cmake --build cmake_build_cxx20 --parallel
+
+      - name: Test C++20
+        if: ${{ !cancelled() && steps.build20.outcome == 'success' }}
+        run: ctest --test-dir cmake_build_cxx20 --output-on-failure
+
+      # LeakSanitizer isn't supported on macOS arm64, so ASan + UBSan only.
+      - name: Configure and build with ASan + UBSan
+        id: buildsan
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          cmake --preset standalone-debug -B cmake_build_sanitizers \
+            -DCMAKE_COMPILE_WARNING_AS_ERROR=ON \
+            "-DCMAKE_CXX_FLAGS=$SAN_FLAGS" \
+            "-DCMAKE_EXE_LINKER_FLAGS=$SAN_FLAGS" \
+            "-DCMAKE_SHARED_LINKER_FLAGS=$SAN_FLAGS"
+          cmake --build cmake_build_sanitizers --parallel
+
+      - name: Test with ASan + UBSan
+        if: ${{ !cancelled() && steps.buildsan.outcome == 'success' }}
+        run: ctest --test-dir cmake_build_sanitizers --output-on-failure

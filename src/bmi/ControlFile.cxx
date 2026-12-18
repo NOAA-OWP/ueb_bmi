@@ -48,8 +48,31 @@ void ueb::ControlFile::loadControlFile(std::string const& contrl_file) {
         throw std::ios_base::failure("Couldn't open control file: " + contrl_file);
     } // pconFile
 
-    fgets(headerLine, 256, pconFile);
-    fscanf(
+    // The file names are in every control file: stop with an error naming
+    // what's missing. A short or malformed file used to leave them unset
+    // without any error.
+    auto readFailed = [&](const char* what) {
+        fclose(pconFile);
+        std_ss << "Couldn't read " << what << " from control file: " << contrl_file << std::endl;
+        LOG(std_ss.str(), LogLevel::WARNING);
+        std_ss.str("");
+        throw std::ios_base::failure(
+            std::string("Couldn't read ") + what + " from control file: " + contrl_file
+        );
+    };
+    // The dates and time step can be missing on purpose: under ngen, its
+    // ngen_realization_* values supply the run timing. Log it and carry on as
+    // before. (Reading the dateless layout properly is a separate fix.)
+    auto readWarning = [&](const char* what) {
+        std_ss << "Couldn't read " << what << " from control file: " << contrl_file
+               << "; the run timing must then come from ngen's ngen_realization_* values"
+               << std::endl;
+        LOG(std_ss.str(), LogLevel::WARNING);
+        std_ss.str("");
+    };
+
+    if (fgets(headerLine, 256, pconFile) == NULL) readFailed("the header line");
+    if (fscanf(
         pconFile,
         "%s\n %s\n %s\n %s\n %s\n %s\n",
         paramFile1,
@@ -58,7 +81,8 @@ void ueb::ControlFile::loadControlFile(std::string const& contrl_file) {
         outputconFile1,
         aggoutputFile1,
         watershedFile1
-    );
+    ) != 6)
+        readFailed("the six input and output file names");
 
     _paramFilename.assign(paramFile1);
     _sitevarFilename.assign(sitevarFile1);
@@ -67,31 +91,36 @@ void ueb::ControlFile::loadControlFile(std::string const& contrl_file) {
     _aggoutputconFilename.assign(aggoutputFile1);
     _watershedFilename.assign(watershedFile1);
 
-    fscanf(pconFile, "%s %s %s\n", wsvarName1, wsycorName1, wsxcorName1);
+    if (fscanf(pconFile, "%s %s %s\n", wsvarName1, wsycorName1, wsxcorName1) != 3)
+        readFailed("the watershed variable and coordinate names");
 
     _wsvarName.assign(wsvarName1);
     _wsycorName.assign(wsycorName1);
     _wsxcorName.assign(wsxcorName1);
 
-    fscanf(
+    if (fscanf(
         pconFile,
         "%d %d %d %lf\n",
         _ModelStartDate.data(),
         _ModelStartDate.data() + 1,
         _ModelStartDate.data() + 2,
         &_ModelStartHour
-    );
+    ) != 4)
+        readWarning("the start date (year month day hour)");
 
-    fscanf(
+    if (fscanf(
         pconFile,
         "%d %d %d %lf\n",
         _ModelEndDate.data(),
         _ModelEndDate.data() + 1,
         _ModelEndDate.data() + 2,
         &_ModelEndHour
-    );
+    ) != 4)
+        readWarning("the end date (year month day hour)");
 
-    fscanf(
+    // The output stride and dimension-order values after the first three are
+    // optional: when they're missing, the constructor's defaults stay.
+    if (fscanf(
         pconFile,
         "%lf\n %lf\n %d\n %d %d %d\n %d %d\n",
         &_ModelDt,
@@ -102,7 +131,8 @@ void ueb::ControlFile::loadControlFile(std::string const& contrl_file) {
         &_outxStep,
         &_outDimord,
         &_aggoutDimord
-    );
+    ) < 3)
+        readWarning("the time step, UTC offset and daily/sub-daily input flag");
 
     fclose(pconFile);
 
