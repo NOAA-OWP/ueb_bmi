@@ -65,7 +65,38 @@ layout of every file, line by line, with the input type codes and each variable'
 Add UEB as a `bmi_c++` module in the realization: `library_file` points at `libbmiuebcxx.so` (`.dylib` on macOS) and
 `init_config` at the control file. Forcings with input type 3 come from ngen; map UEB's BMI input
 names to ngen's in `variables_names_map`. `examples/bmi_test` shows UEB coupled with SLOTH, PET
-and CFE in a multi-module formulation.
+and CFE in a multi-module formulation. A module block:
+
+```json
+{
+  "name": "bmi_c++",
+  "params": {
+    "model_type_name": "ueb",
+    "library_file": "./extern/ueb_bmi/cmake_build/src/libbmiuebcxx.so",
+    "registration_function": "bmi_model_create",
+    "init_config": "./data/ueb/control.dat",
+    "main_output_variable": "SWIT",
+    "allow_exceed_end_time": true,
+    "uses_forcing_file": false,
+    "variables_names_map": {
+      "Prec": "atmosphere_water__liquid_equivalent_precipitation_rate",
+      "Ta": "land_surface_air__temperature",
+      "qair": "atmosphere_air_water~vapor__relative_saturation",
+      "uebu2d": "land_surface_wind__x_component_of_velocity",
+      "uebv2d": "land_surface_wind__y_component_of_velocity",
+      "Qsi": "land_surface_radiation~incoming~shortwave__energy_flux",
+      "Qli": "land_surface_radiation~incoming~longwave__energy_flux",
+      "AP": "land_surface_air__pressure"
+    }
+  }
+}
+```
+
+`bmi_model_create` is ngen's default for `bmi_c++` modules, but ngen's documentation differs on
+whether `registration_function` can be left out, so the block names it. `allow_exceed_end_time` is
+needed because UEB's `GetEndTime` returns the start of its last step, not its end, so without it
+ngen stops with an error when the last step is due. UEB's outputs, with their units, are listed in
+[doc/BMI.md](doc/BMI.md); ngen's output files don't record units.
 
 Under ngen, UEB also needs:
 
@@ -80,6 +111,19 @@ Under ngen, UEB also needs:
   it the value is undefined.
 - **A UTC offset of 0** in the control file: ngen's times are UTC, and UEB uses the offset for
   solar geometry.
+
+**`model_params`.** Parameters (`param.dat`) and site variables (`siteinitial.dat`) aren't BMI
+inputs, but UEB accepts their names in `SetValue`, so a `model_params` entry, such as `"Zw": 10.0`,
+or one read from the hydrofabric, overrides the value from the file. This doesn't work for the initial
+conditions `USic`, `WSis`, `Tic` and `WCic`: UEB has already used them by the time ngen sets
+`model_params`, and the value is ignored without an error. Misspelled names are also ignored
+without an error. The files must still be complete, since UEB reads them before ngen sets
+`model_params`. See "Parameters and site variables through BMI" in [doc/BMI.md](doc/BMI.md).
+
+**ngen protocols.** UEB supports neither of ngen's optional protocols. Its own `serialization_*`
+variables save and restore state, but not under the reserved `ngen::serialization_*` names, so
+ngen doesn't detect them. It doesn't expose the `ngen::mass_*` variables either. Its `errMB`
+output reports its own mass-balance error.
 
 ## BMI reference
 

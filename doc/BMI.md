@@ -225,6 +225,10 @@ A lumped catchment uses type 0 throughout.
 | 31 | `ts_last` | degC | Snow surface temperature at the last time step of the previous day (-9999 if unknown) |
 | 32 | `longitude` | degree | Longitude (negative west); with the UTC offset, sets local solar time for the solar geometry |
 
+## Parameters and site variables through BMI
+
+Parameters and site variables aren't listed by `GetInputVarNames`, but `GetValue`, `SetValue`, `GetVarType`, `GetVarItemsize`, `GetVarNbytes` and `GetVarUnits` accept their names: each is one `float` (4 bytes), in the units given above. A value set after `Initialize` has the same effect as the same value in the file, except for the initial conditions `USic`, `WSis`, `Tic` and `WCic`, which `Initialize` has already copied into the model state: setting them later has no effect and gives no error. For a site variable read from a netCDF grid (type 1), `SetValue` sets the first cell only. `SetValue` ignores names it doesn't recognize, without an error.
+
 ## Forcing variables (13)
 
 Read from the forcing input control file named on line 4 of the control file. The first line is a header. Then each forcing, in the order below, takes three lines: a label (`name: description`, not checked), an input type, and a value line:

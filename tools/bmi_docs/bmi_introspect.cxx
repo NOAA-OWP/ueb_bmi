@@ -239,6 +239,15 @@ int main(int argc, char** argv) {
     }
     o << "\n";
 
+    o << "## Parameters and site variables through BMI\n\n"
+      << "Parameters and site variables aren't listed by `GetInputVarNames`, but `GetValue`, `SetValue`, "
+      << "`GetVarType`, `GetVarItemsize`, `GetVarNbytes` and `GetVarUnits` accept their names: each is one `float` "
+      << "(4 bytes), in the units given above. A value set after `Initialize` has the same effect as the same value in the file, "
+      << "except for the initial conditions `USic`, `WSis`, `Tic` and `WCic`, which `Initialize` has already copied "
+      << "into the model state: setting them later has no effect and gives no error. For a site variable read from a "
+      << "netCDF grid (type 1), `SetValue` sets the first cell only. `SetValue` ignores names it doesn't recognize, "
+      << "without an error.\n\n";
+
     o << "## Forcing variables (" << NFORCS << ")\n\n"
       << "Read from the forcing input control file named on line 4 of the control file. The first line is a header. "
       << "Then each forcing, in the order below, takes three lines: a label (`name: description`, not checked), "
