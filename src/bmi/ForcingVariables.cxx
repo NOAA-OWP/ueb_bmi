@@ -457,9 +457,9 @@ const std::map<std::string, ueb::VarInfo> ueb::ForcingVariables::forcing_var_inf
     // name               {units, description}
     {"Prec",    {"m hr-1", "Precipitation, as water equivalent (always used)"}},
     {"Ta",      {"degC", "Air temperature (used with sub-daily inputs; with daily inputs it is computed from Tmin and Tmax)"}},
-    {"Tmin",    {"degC", "Daily minimum air temperature. With daily inputs, sets the low point of the diurnal Ta curve. With sub-daily inputs from a file, the day's minimum is the lower of this value and the day's Ta values"}},
-    {"Tmax",    {"degC", "Daily maximum air temperature. With daily inputs, sets the high point of the diurnal Ta curve. With sub-daily inputs from a file, the day's maximum is the higher of this value and the day's Ta values"}},
-    {"v",       {"m s-1", "Wind speed at height z above the snow surface, or above the top of the canopy if present (always used)"}},
+    {"Tmin",    {"degC", "Daily minimum air temperature. With daily inputs, sets the low point of the diurnal Ta curve. With sub-daily inputs from a file, the day's minimum is the lower of this value and the day's Ta values. If Ta has input type 3, or the day's range isn't positive, a range of 8 C is used instead"}},
+    {"Tmax",    {"degC", "Daily maximum air temperature. With daily inputs, sets the high point of the diurnal Ta curve. With sub-daily inputs from a file, the day's maximum is the higher of this value and the day's Ta values. If Ta has input type 3, or the day's range isn't positive, a range of 8 C is used instead"}},
+    {"v",       {"m s-1", "Wind speed at height Zw above the snow surface, or above the top of the canopy if present (always used)"}},
     {"RH",      {"1", "Relative humidity at height z above the snow surface, or above the top of the canopy if present. Input type -1 computes it from Vp and Ta; values above 1 are set to 0.99"}},
     {"Vp",      {"Pa", "Air vapor pressure (used only when RH has input type -1)"}},
     {"AP",      {"Pa", "Air pressure at the surface (always used)"}},

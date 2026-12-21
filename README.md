@@ -104,6 +104,10 @@ Under ngen, UEB also needs:
   `ngen_realization_start_time`, `ngen_realization_end_time` and `ngen_realization_dt` inputs, which
   replace the control file's timing once all three arrive. NGWPC's ngen passes them; NOAA-OWP
   ngen doesn't yet, and stops with "cannot find available data provider".
+- **Input type 3 for `Prec`, `Ta`, `Qsi`, `Qli` and `AP`** in `inputcontrol.dat`. UEB lists them
+  as inputs whatever their type and ngen sets each of them before every step. With a file type
+  (0 or 1), ngen's values are written into the file's series a step behind the model, so each step
+  still uses the file's value. Give `RH` and `v` type 3 too, so UEB uses ngen's humidity and wind.
 - **Specific humidity in `qair`** (kg/kg), from which UEB derives relative humidity. ngen
   supplies specific humidity under the standard name
   `atmosphere_air_water~vapor__relative_saturation`; map that name to `qair`.

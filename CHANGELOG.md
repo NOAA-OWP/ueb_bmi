@@ -49,4 +49,4 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 - `b01`–`b12` are described as monthly mean diurnal temperature ranges, from which the Bristow-Campbell B is computed, in the BMI descriptions and the example `siteinitial.dat` files (they were labeled "Bristow-Campbell B"). `Rkinc` and `Rkinsc` are described as conductances (were "resistance").
 - Memory leaks: `outputAggregratedFiles` freed only one of three arrays, and `read2DNC`, `create3DNC_uebOutputs` and `run_bmiuebcxx` never freed theirs.
 - Compiler warnings, so CI can build with warnings as errors. `uebinputs.cpp`'s unchecked reads (a GCC warning with `_FORTIFY_SOURCE`) are silenced for that file, not yet fixed.
-- Variable labels: the U/V wind components were swapped (`uebu2d` is U, `uebv2d` is V), and the longitude and `Qlnc` (canopy, not surface) descriptions were wrong.
+- Variable labels: the U/V wind components were swapped (`uebu2d` is U, `uebv2d` is V), and the longitude and `Qlnc` (canopy, not surface) descriptions were wrong. The wind speeds `v` and `V` are at height `Zw`, not `z`.

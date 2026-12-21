@@ -181,7 +181,8 @@ endif()
 add_subdirectory(src)
 
 # -----------------------------------------------------------------------------
-# BMI reference documentation: `make bmi-docs` writes doc/BMI.md.
+# BMI reference documentation: `cmake --build <build dir> --target bmi-docs`
+# writes doc/BMI.md.
 # Built by default only with the tests, which check doc/BMI.md against it.
 # Include paths, EWTS and the UEB_USE_EWTS / UEB_SUPPRESS_OUTPUTS defines all
 # come from bmiuebcxx's PUBLIC usage requirements, so this tool compiles the

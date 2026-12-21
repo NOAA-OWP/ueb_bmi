@@ -407,7 +407,7 @@ const std::array<ueb::ControlFile::Line, 15> ueb::ControlFile::file_lines{{
     {"yyyy mm dd hh.h", "Start date and hour, in the time zone given by the UTC offset"},
     {"yyyy mm dd hh.h", "End date and hour, in the same time zone"},
     {"number", "Time step, in hours"},
-    {"number", "UTC offset, in hours: the offset subtracted from input times to get UTC (-7 for US Mountain Standard Time; 0 for UTC times, as under ngen). Solar geometry uses local solar time, UTC + longitude / 15"},
+    {"number", "UTC offset, in hours: the offset subtracted from input times to get UTC (-7 for US Mountain Standard Time; 0 for UTC times). Solar geometry uses local solar time, UTC + longitude / 15"},
     {"0 or 1", "Forcing input mode: 0 = sub-daily values for each time step; 1 = one value per day for every forcing (Prec still in m hr-1). In daily mode Ta is not read: it follows a sine curve between Tmin at 03:00 and Tmax at 15:00 local solar time"},
     {"t y x", "Output time stride (netCDF and aggregated outputs keep every t-th step), then a y step and an x step that are read but not used. Optional, default 1 1 1"},
     {"d a", "Dimension order of the netCDF outputs (d) and of the aggregated output (a): 0 = time, y, x; 1 = y, x, time; 2 = x, time, y. Optional, default 0 1"},
