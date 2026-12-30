@@ -155,9 +155,11 @@ serialization).
 
 The model writes its outputs into the working directory, so run the examples from a copy.
 
-`examples/bmi_test` needs its library paths edited before it runs, and has known problems: its
-`param.dat` has no `Zw`, CFE's precipitation mapping is misspelled so CFE reads the forcing
-precipitation rather than UEB's `SWIT`, and its forcing produces no snow.
+`examples/bmi_test` has three realizations. `realization_sloth_ueb.json` and
+`realization_sloth_ueb_pet_cfe.json` run as they are in the [Docker image](docker/README.md).
+`example_bmi_multi_realization_config_w_ueb.json` needs its library paths edited first, and its CFE
+precipitation mapping is misspelled, so CFE reads the forcing precipitation rather than UEB's `SWIT`.
+The example's forcing produces little snow (at most about 10 mm of SWE).
 
 ## Repository layout
 
