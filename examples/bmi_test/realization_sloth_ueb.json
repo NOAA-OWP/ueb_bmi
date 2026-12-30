@@ -1,0 +1,69 @@
+{
+    "global": {
+        "formulations": [
+            {
+                "name": "bmi_multi",
+                "params": {
+                    "model_type_name": "bmi_multi_sloth_ueb",
+                    "init_config": "",
+                    "allow_exceed_end_time": true,
+                    "main_output_variable": "SWIT",
+                    "uses_forcing_file": false,
+                    "modules": [
+                        {
+                            "name": "bmi_c++",
+                            "params": {
+                                "model_type_name": "bmi_c++_sloth",
+                                "library_file": "/bmi_modules/libslothmodel.so",
+                                "init_config": "/dev/null",
+                                "allow_exceed_end_time": true,
+                                "main_output_variable": "ngen_realization_dt",
+                                "uses_forcing_file": false,
+                                "model_params": {
+                                    "ngen_realization_start_time(1,double,s,node)": 1448928000.0,
+                                    "ngen_realization_end_time(1,double,s,node)": 1451516400.0,
+                                    "ngen_realization_dt(1,double,s,node)": 3600.0
+                                }
+                            }
+                        },
+                        {
+                            "name": "bmi_c++",
+                            "params": {
+                                "model_type_name": "bmi_c++_ueb",
+                                "library_file": "/bmi_modules/libbmiuebcxx.so",
+                                "registration_function": "bmi_model_create",
+                                "init_config": "./data/ueb/control.dat",
+                                "allow_exceed_end_time": true,
+                                "main_output_variable": "SWIT",
+                                "uses_forcing_file": false,
+                                "model_params": {
+                                    "Zw": 10.0
+                                },
+                                "variables_names_map": {
+                                    "Prec": "atmosphere_water__liquid_equivalent_precipitation_rate",
+                                    "Ta": "land_surface_air__temperature",
+                                    "qair": "atmosphere_air_water~vapor__relative_saturation",
+                                    "uebu2d": "land_surface_wind__x_component_of_velocity",
+                                    "uebv2d": "land_surface_wind__y_component_of_velocity",
+                                    "Qsi": "land_surface_radiation~incoming~shortwave__energy_flux",
+                                    "Qli": "land_surface_radiation~incoming~longwave__energy_flux",
+                                    "AP": "land_surface_air__pressure"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "forcing": {
+            "file_pattern": ".*{{id}}.*.csv",
+            "path": "./data",
+            "provider": "CsvPerFeature"
+        }
+    },
+    "time": {
+        "start_time": "2015-12-01 00:00:00",
+        "end_time": "2015-12-30 23:00:00",
+        "output_interval": 3600
+    }
+}

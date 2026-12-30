@@ -20,6 +20,8 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 - `doc/BMI.md` documents the layout of every input file: the control file line by line (from `ueb::ControlFile::file_lines`), the parameter, site and forcing files with their type codes, the time-series text format, the output control file and the watershed file. Forcing and site descriptions say when each forcing is used and give the sign conventions for aspect, latitude and longitude. Based on upstream UEB's *UEB Parallel Input/Output Settings* document, checked against the readers.
 - `doc/BMI.md` documents setting parameters and site variables through `SetValue` (as ngen's `model_params` does), including the initial conditions that can't be set that way.
 - `README.md`'s "Use with ngen" has a sample realization module block, and covers `model_params` and ngen's protocols.
+- `docker/Dockerfile`: an image with NOAA-OWP ngen and UEB, SLOTH, PET, NoahOWP, CFE and SAC-SMA as BMI modules, and a second image (`--target ngen-cal`) that adds ngen-cal. See `docker/README.md`.
+- `examples/bmi_test/realization_sloth_ueb.json` (UEB alone) and `realization_sloth_ueb_pet_cfe.json` (UEB, PET and CFE, with `SWIT` as CFE's precipitation), which run in the Docker image as they are.
 
 ### Changed
 
@@ -44,6 +46,9 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 
 ### Fixed
 
+- `examples/bmi_test`'s `param.dat` sets `Zw` (10 m, for AORC wind). It was missing, so the value was undefined.
+- `examples/bmi_test`'s `precip_rate` is in mm/s, the unit ngen reads it as, and matches `APCP_surface` hour by hour. It was in m/s and one hour early.
+- `examples/bmi_test`'s CFE config gives initial storage as fractions, which is how CFE reads it, and takes its groundwater and soil values from a CONUS configuration 7 km away (gage 0212467595, `cat-3`).
 - The build fails to link on macOS with Homebrew: netCDF is now linked by full path or imported target, never a bare `-lnetcdf`.
 - The build no longer requires an ngen checkout to configure.
 - `b01`–`b12` are described as monthly mean diurnal temperature ranges, from which the Bristow-Campbell B is computed, in the BMI descriptions and the example `siteinitial.dat` files (they were labeled "Bristow-Campbell B"). `Rkinc` and `Rkinsc` are described as conductances (were "resistance").

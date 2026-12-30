@@ -62,6 +62,9 @@ layout of every file, line by line, with the input type codes and each variable'
 
 ## Use with ngen
 
+To run UEB in ngen without building ngen yourself, use the Docker image: see
+[docker/README.md](docker/README.md).
+
 Add UEB as a `bmi_c++` module in the realization: `library_file` points at `libbmiuebcxx.so` (`.dylib` on macOS) and
 `init_config` at the control file. Forcings with input type 3 come from ngen; map UEB's BMI input
 names to ngen's in `variables_names_map`. `examples/bmi_test` shows UEB coupled with SLOTH, PET
@@ -152,9 +155,11 @@ serialization).
 
 The model writes its outputs into the working directory, so run the examples from a copy.
 
-`examples/bmi_test` needs its library paths edited before it runs, and has known problems: its
-`param.dat` has no `Zw`, CFE's precipitation mapping is misspelled so CFE reads the forcing
-precipitation rather than UEB's `SWIT`, and its forcing produces no snow.
+`examples/bmi_test` has three realizations. `realization_sloth_ueb.json` and
+`realization_sloth_ueb_pet_cfe.json` run as they are in the [Docker image](docker/README.md).
+`example_bmi_multi_realization_config_w_ueb.json` needs its library paths edited first, and its CFE
+precipitation mapping is misspelled, so CFE reads the forcing precipitation rather than UEB's `SWIT`.
+The example's forcing produces little snow (at most about 10 mm of SWE).
 
 ## Repository layout
 
@@ -167,6 +172,7 @@ precipitation rather than UEB's `SWIT`, and its forcing produces no snow.
 | `doc/` | Generated BMI reference (`BMI.md`) |
 | `tests/` | CTest tests (see [INSTALL.md](INSTALL.md#test)) |
 | `examples/` | Example configurations |
+| `docker/` | Dockerfile for running UEB in NOAA-OWP ngen, with an optional ngen-cal image |
 
 ## References
 
