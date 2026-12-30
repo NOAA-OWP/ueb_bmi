@@ -3990,11 +3990,12 @@ void AGESN(float &tausn, float dt, float Ps, float tsurf, float tk, float dNewS)
         R2 = 1.0;
     R3    = 0.03;
     tausn = tausn + 0.0036 * (R1 + R2 + R3) * dt;
-    if (Ps > 0)
+    if (Ps > 0) {
         if (dNewS > 0)
             tausn = findMax(tausn * (1 - Ps * dt / dNewS), 0.0);
         else
             tausn = 0.0;
+    }
     return;
 }
 

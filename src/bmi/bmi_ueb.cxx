@@ -31,10 +31,7 @@ void ueb::BmiUEB::Initialize(std::string config_file) {
 
 #ifdef UEB_USE_EWTS    
     // Initialize the Error and Warning Trapping System
-    #pragma message("ueb-bmi.bmi_ueb.Initialize: UEB_USE_EWTS ON")
     EwtsInit(UEB_MODULE_ID, true);
-#else
-    #pragma message("ueb-bmi.bmi_ueb.Initialize: UEB_USE_EWTS OFF")
 #endif
 
     LOG(LogLevel::INFO, "Initializing UEB");
@@ -1704,8 +1701,9 @@ void ueb::BmiUEB::outputAggregratedFiles() {
     int hhMod           = (int)floor(_confile.getModelStartHour());
     int mmMod           = (int)(remainder(_confile.getModelStartHour(), 1.0) * 60);
     auto ModelStartDate = _confile.getModelStartDate();
-    sprintf(
+    snprintf(
         tunits,
+        sizeof(tunits),
         "hours since %d-%d-%d %d:%d:00 UTC",
         ModelStartDate[0],
         ModelStartDate[1],
@@ -1755,7 +1753,9 @@ void ueb::BmiUEB::outputAggregratedFiles() {
         z_xcor
     );
 
-    delete[] z_ycor, z_xcor, t_out;
+    delete[] z_ycor;
+    delete[] z_xcor;
+    delete[] t_out;
     int** wsArray     = _ws.getWatershedArray();
     int zoneid        = 0;
     int aggoutvarindx = -1;
@@ -1824,8 +1824,9 @@ void ueb::BmiUEB::outputNcFiles() {
     int hhMod           = (int)floor(_confile.getModelStartHour());
     int mmMod           = (int)(remainder(_confile.getModelStartHour(), 1.0) * 60);
     auto ModelStartDate = _confile.getModelStartDate();
-    sprintf(
+    snprintf(
         tunits,
+        sizeof(tunits),
         "hours since %d-%d-%d %d:%d:00 UTC",
         ModelStartDate[0],
         ModelStartDate[1],

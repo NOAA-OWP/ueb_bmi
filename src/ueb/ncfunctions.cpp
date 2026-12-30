@@ -199,7 +199,7 @@ int WriteTSto3DNC_Block(
             break;
         }
         // put variable values
-        if (retncval = nc_put_vara_float(ncid, v_varid, start, count, &var_inp[j][0]))
+        if ((retncval = nc_put_vara_float(ncid, v_varid, start, count, &var_inp[j][0])))
             ERR(retncval);
     }
     // close file
@@ -263,7 +263,7 @@ int Write_uebaggTS_toNC(
     /*if ((retncval = nc_var_par_access(ncid, v_varid,NC_INDEPENDENT)))
                                     ERR(retncval); */
     // put variable values
-    if (retncval = nc_put_vara_float(ncid, v_varid, start, count, &var_inp[0]))
+    if ((retncval = nc_put_vara_float(ncid, v_varid, start, count, &var_inp[0])))
         ERR(retncval);
     // close file
     if ((retncval = nc_close(ncid)))
@@ -315,7 +315,7 @@ int Write_uebaggTS_toNC_par(
         )) //|NC_MPIIO, MPI::COMM_WORLD, MPI::DEBUG_NULL, &ncid)))
 #endif // MPI_PARALLEL
        //  get variable id
-    if (retncval = nc_inq_varid(ncid, VarName, &v_varid))
+    if ((retncval = nc_inq_varid(ncid, VarName, &v_varid)))
         ERR(retncval);
     /* The dimids array is used to pass the dimids of the dimensions of
     the netCDF variables. In C, the unlimited dimension must come first on the list of dimids. */
@@ -345,7 +345,7 @@ int Write_uebaggTS_toNC_par(
         ERR(retncval);
 #endif // MPI_PARALLEL
        // put variable values
-    if (retncval = nc_put_vara_float(ncid, v_varid, start, count, &var_inp[0]))
+    if ((retncval = nc_put_vara_float(ncid, v_varid, start, count, &var_inp[0])))
         ERR(retncval);
     // close file
     if ((retncval = nc_close(ncid)))
@@ -457,12 +457,12 @@ int create3DNC_uebAggregatedOutputs(
     if ((retncval = nc_set_fill(ncid_out, NC_FILL, &oldFill)))
         ERR(retncval);
     // copy global attributes from the ws nc
-    if (retncval = nc_inq_natts(ncid, &natts))
+    if ((retncval = nc_inq_natts(ncid, &natts)))
         ERR(retncval);
     for (int atti = 0; atti < natts; atti++) {
         if ((retncval = nc_inq_attname(ncid, NC_GLOBAL, atti, attName)))
             ERR(retncval);
-        if (retncval = nc_copy_att(ncid, NC_GLOBAL, (const char*)attName, ncid_out, NC_GLOBAL))
+        if ((retncval = nc_copy_att(ncid, NC_GLOBAL, (const char*)attName, ncid_out, NC_GLOBAL)))
             ERR(retncval);
     }
     /* Define the dimensions. record dim can be unlimited*/
@@ -488,66 +488,66 @@ int create3DNC_uebAggregatedOutputs(
     }
     // Define variables
     for (int ivar = 0; ivar < naggOut; ivar++) {
-        if (retncval = nc_def_var(
+        if ((retncval = nc_def_var(
                 ncid_out,
                 (const char*)aggOut[ivar].symbol,
                 NC_FLOAT,
                 NDIMS,
                 dimids,
                 &v_varid
-            ))
+            )))
             ERR(retncval);
         // assign fill value
-        if (retncval = nc_put_att_float(ncid_out, v_varid, fillValueName, NC_FLOAT, 1, fillVal))
+        if ((retncval = nc_put_att_float(ncid_out, v_varid, fillValueName, NC_FLOAT, 1, fillVal)))
             ERR(retncval);
         // Assign units attributes to the netCDF variables.
-        if (retncval = nc_put_att_text(
+        if ((retncval = nc_put_att_text(
                 ncid_out,
                 v_varid,
                 "units",
                 strlen((const char*)aggOut[ivar].units),
                 (const char*)aggOut[ivar].units
-            ))
+            )))
             ERR(retncval);
         // grid mapping (projection) attribute
-        if (retncval = nc_copy_att(ncid, pvarid, "grid_mapping", ncid_out, v_varid))
+        if ((retncval = nc_copy_att(ncid, pvarid, "grid_mapping", ncid_out, v_varid)))
             ERR(retncval);
     }
     // variable containing info about projection / grid mapping
-    if (retncval = nc_get_att_text(ncid, pvarid, "grid_mapping", grid_mappingValue))
+    if ((retncval = nc_get_att_text(ncid, pvarid, "grid_mapping", grid_mappingValue)))
         ERR(retncval);
-    if (retncval = nc_inq_varid(ncid, (const char*)grid_mappingValue, &gridmap_id))
+    if ((retncval = nc_inq_varid(ncid, (const char*)grid_mappingValue, &gridmap_id)))
         ERR(retncval);
-    if (retncval = nc_copy_var(ncid, gridmap_id, ncid_out))
+    if ((retncval = nc_copy_var(ncid, gridmap_id, ncid_out)))
         ERR(retncval);
     // time variable
-    if (retncval = nc_def_var(ncid_out, tName, NC_FLOAT, 1, &ptid_out, &t_varid))
+    if ((retncval = nc_def_var(ncid_out, tName, NC_FLOAT, 1, &ptid_out, &t_varid)))
         ERR(retncval);
-    if (retncval = nc_put_att_text(ncid_out, t_varid, "units", strlen(tUnits), tUnits))
+    if ((retncval = nc_put_att_text(ncid_out, t_varid, "units", strlen(tUnits), tUnits)))
         ERR(retncval);
-    if (retncval = nc_put_att_text(ncid_out, t_varid, "long_name", strlen(tlong_name), tlong_name))
+    if ((retncval = nc_put_att_text(ncid_out, t_varid, "long_name", strlen(tlong_name), tlong_name)))
         ERR(retncval);
-    if (retncval = nc_put_att_text(ncid_out, t_varid, "calendar", strlen(tcalendar), tcalendar))
+    if ((retncval = nc_put_att_text(ncid_out, t_varid, "calendar", strlen(tcalendar), tcalendar)))
         ERR(retncval);
     // y and x vars
-    if (retncval = nc_def_var(ncid_out, yName, NC_FLOAT, 1, &pzid_out, &y_varid))
+    if ((retncval = nc_def_var(ncid_out, yName, NC_FLOAT, 1, &pzid_out, &y_varid)))
         ERR(retncval);
-    if (retncval = nc_def_var(ncid_out, xName, NC_FLOAT, 1, &pzid_out, &x_varid))
+    if ((retncval = nc_def_var(ncid_out, xName, NC_FLOAT, 1, &pzid_out, &x_varid)))
         ERR(retncval);
-    if (retncval = nc_inq_varnatts(ncid, pyid, &natts))
+    if ((retncval = nc_inq_varnatts(ncid, pyid, &natts)))
         ERR(retncval);
     for (int atti = 0; atti < natts; atti++) {
-        if (retncval = nc_inq_attname(ncid, pyid, atti, attName))
+        if ((retncval = nc_inq_attname(ncid, pyid, atti, attName)))
             ERR(retncval);
-        if (retncval = nc_copy_att(ncid, pyid, (const char*)attName, ncid_out, y_varid))
+        if ((retncval = nc_copy_att(ncid, pyid, (const char*)attName, ncid_out, y_varid)))
             ERR(retncval);
     }
-    if (retncval = nc_inq_varnatts(ncid, pxid, &natts))
+    if ((retncval = nc_inq_varnatts(ncid, pxid, &natts)))
         ERR(retncval);
     for (int atti = 0; atti < natts; atti++) {
-        if (retncval = nc_inq_attname(ncid, pxid, atti, attName))
+        if ((retncval = nc_inq_attname(ncid, pxid, atti, attName)))
             ERR(retncval);
-        if (retncval = nc_copy_att(ncid, pxid, (const char*)attName, ncid_out, x_varid))
+        if ((retncval = nc_copy_att(ncid, pxid, (const char*)attName, ncid_out, x_varid)))
             ERR(retncval);
     }
 #ifdef MPI_PARALLEL
@@ -562,16 +562,16 @@ int create3DNC_uebAggregatedOutputs(
         ERR(retncval);
 #endif // MPI_PARALLEL
        // put values to dim variables
-    if (retncval = nc_put_var_float(ncid_out, t_varid, &t_inp[0]))
+    if ((retncval = nc_put_var_float(ncid_out, t_varid, &t_inp[0])))
         ERR(retncval);
-    if (retncval = nc_put_var_float(ncid_out, y_varid, &y_inp[0]))
+    if ((retncval = nc_put_var_float(ncid_out, y_varid, &y_inp[0])))
         ERR(retncval);
-    if (retncval = nc_put_var_float(ncid_out, x_varid, &x_inp[0]))
+    if ((retncval = nc_put_var_float(ncid_out, x_varid, &x_inp[0])))
         ERR(retncval);
     // close files
-    if (retncval = nc_close(ncid))
+    if ((retncval = nc_close(ncid)))
         ERR(retncval);
-    if (retncval = nc_close(ncid_out))
+    if ((retncval = nc_close(ncid_out)))
         ERR(retncval);
     ncfunc_ss << "Success creating and storing dimension vars in: " << FileName << endl;
     LOG(ncfunc_ss.str(), LogLevel::INFO);
@@ -647,7 +647,7 @@ int create3DNC_uebOutputs(
     if ((retncval = nc_inq_varid(ncid, xName, &pxid)))
         ERR(retncval);
     // var information, checking the dimension array
-    if (retncval = nc_inq_vardimid(ncid, pvarid, pdimids))
+    if ((retncval = nc_inq_vardimid(ncid, pvarid, pdimids)))
         ERR(retncval);
     // check dimension sizes
     if ((retncval = nc_inq_dim(ncid, pdimids[0], NULL, &Nydim)))
@@ -708,10 +708,10 @@ int create3DNC_uebOutputs(
     if ((retncval = nc_set_fill(ncid_out, NC_FILL, &oldFill)))
         ERR(retncval);
     // copy global attributes from the ws nc
-    if (retncval = nc_inq_natts(ncid, &natts))
+    if ((retncval = nc_inq_natts(ncid, &natts)))
         ERR(retncval);
     for (int atti = 0; atti < natts; atti++) {
-        if (retncval = nc_inq_attname(ncid, NC_GLOBAL, atti, attName))
+        if ((retncval = nc_inq_attname(ncid, NC_GLOBAL, atti, attName)))
             ERR(retncval);
         /*if (retncval = nc_inq_atttype(ncid, NC_GLOBAL,(const char*)attName,&attType))
                 ERR(retncval);
@@ -720,15 +720,15 @@ int create3DNC_uebOutputs(
         attValue = ::operator new (att_len*sizeof(attType));
         if (retncval = nc_get_att(ncid, NC_GLOBAL, (const char*)attName,&attValue))
                 ERR(retncval);*/
-        if (retncval = nc_copy_att(ncid, NC_GLOBAL, (const char*)attName, ncid_out, NC_GLOBAL))
+        if ((retncval = nc_copy_att(ncid, NC_GLOBAL, (const char*)attName, ncid_out, NC_GLOBAL)))
             ERR(retncval);
     }
     /* Define the dimensions. record dim can be unlimited*/
-    if (retncval = nc_def_dim(ncid_out, tName, Nt_dim, &ptid_out))
+    if ((retncval = nc_def_dim(ncid_out, tName, Nt_dim, &ptid_out)))
         ERR(retncval);
-    if (retncval = nc_def_dim(ncid_out, yName, Nydim, &pyid_out))
+    if ((retncval = nc_def_dim(ncid_out, yName, Nydim, &pyid_out)))
         ERR(retncval);
-    if (retncval = nc_def_dim(ncid_out, xName, Nxdim, &pxid_out))
+    if ((retncval = nc_def_dim(ncid_out, xName, Nxdim, &pxid_out)))
         ERR(retncval);
 
     switch (dimOrd) {
@@ -755,55 +755,55 @@ int create3DNC_uebOutputs(
         break;
     }
     // Define the netCDF variables
-    if (retncval = nc_def_var(ncid_out, VarName, NC_FLOAT, NDIMS, dimids, &v_varid))
+    if ((retncval = nc_def_var(ncid_out, VarName, NC_FLOAT, NDIMS, dimids, &v_varid)))
         ERR(retncval);
     // assign fill value
-    if (retncval = nc_put_att_float(ncid_out, v_varid, fillValueName, NC_FLOAT, 1, fillVal))
+    if ((retncval = nc_put_att_float(ncid_out, v_varid, fillValueName, NC_FLOAT, 1, fillVal)))
         ERR(retncval);
     // Assign units attributes to the netCDF variables.
-    if (retncval = nc_put_att_text(ncid_out, v_varid, "units", strlen(varUnits), varUnits))
+    if ((retncval = nc_put_att_text(ncid_out, v_varid, "units", strlen(varUnits), varUnits)))
         ERR(retncval);
     // grid mapping
-    if (retncval = nc_get_att_text(ncid, pvarid, "grid_mapping", grid_mappingValue))
+    if ((retncval = nc_get_att_text(ncid, pvarid, "grid_mapping", grid_mappingValue)))
         ERR(retncval);
     // ncfunc_ss   << grid_mappingValue << endl;
-    if (retncval = nc_copy_att(ncid, pvarid, "grid_mapping", ncid_out, v_varid))
+    if ((retncval = nc_copy_att(ncid, pvarid, "grid_mapping", ncid_out, v_varid)))
         ERR(retncval);
     /*if (retncval = nc_put_att_text(ncid_out, v_varid, "grid_mapping", , (const
        char*)grid_mappingValue)) ERR(retncval);*/
-    if (retncval = nc_inq_varid(ncid, (const char*)grid_mappingValue, &gridmap_id))
+    if ((retncval = nc_inq_varid(ncid, (const char*)grid_mappingValue, &gridmap_id)))
         ERR(retncval);
-    if (retncval = nc_copy_var(ncid, gridmap_id, ncid_out))
+    if ((retncval = nc_copy_var(ncid, gridmap_id, ncid_out)))
         ERR(retncval);
     // time variable
-    if (retncval = nc_def_var(ncid_out, tName, NC_FLOAT, 1, &ptid_out, &t_varid))
+    if ((retncval = nc_def_var(ncid_out, tName, NC_FLOAT, 1, &ptid_out, &t_varid)))
         ERR(retncval);
     // units attributes
-    if (retncval = nc_put_att_text(ncid_out, t_varid, "units", strlen(tUnits), tUnits))
+    if ((retncval = nc_put_att_text(ncid_out, t_varid, "units", strlen(tUnits), tUnits)))
         ERR(retncval);
-    if (retncval = nc_put_att_text(ncid_out, t_varid, "long_name", strlen(tlong_name), tlong_name))
+    if ((retncval = nc_put_att_text(ncid_out, t_varid, "long_name", strlen(tlong_name), tlong_name)))
         ERR(retncval);
-    if (retncval = nc_put_att_text(ncid_out, t_varid, "calendar", strlen(tcalendar), tcalendar))
+    if ((retncval = nc_put_att_text(ncid_out, t_varid, "calendar", strlen(tcalendar), tcalendar)))
         ERR(retncval);
     // y and x vars
-    if (retncval = nc_def_var(ncid_out, yName, NC_FLOAT, 1, &pyid_out, &y_varid))
+    if ((retncval = nc_def_var(ncid_out, yName, NC_FLOAT, 1, &pyid_out, &y_varid)))
         ERR(retncval);
-    if (retncval = nc_def_var(ncid_out, xName, NC_FLOAT, 1, &pxid_out, &x_varid))
+    if ((retncval = nc_def_var(ncid_out, xName, NC_FLOAT, 1, &pxid_out, &x_varid)))
         ERR(retncval);
-    if (retncval = nc_inq_varnatts(ncid, pyid, &natts))
+    if ((retncval = nc_inq_varnatts(ncid, pyid, &natts)))
         ERR(retncval);
     for (int atti = 0; atti < natts; atti++) {
-        if (retncval = nc_inq_attname(ncid, pyid, atti, attName))
+        if ((retncval = nc_inq_attname(ncid, pyid, atti, attName)))
             ERR(retncval);
-        if (retncval = nc_copy_att(ncid, pyid, (const char*)attName, ncid_out, y_varid))
+        if ((retncval = nc_copy_att(ncid, pyid, (const char*)attName, ncid_out, y_varid)))
             ERR(retncval);
     }
-    if (retncval = nc_inq_varnatts(ncid, pxid, &natts))
+    if ((retncval = nc_inq_varnatts(ncid, pxid, &natts)))
         ERR(retncval);
     for (int atti = 0; atti < natts; atti++) {
-        if (retncval = nc_inq_attname(ncid, pxid, atti, attName))
+        if ((retncval = nc_inq_attname(ncid, pxid, atti, attName)))
             ERR(retncval);
-        if (retncval = nc_copy_att(ncid, pxid, (const char*)attName, ncid_out, x_varid))
+        if ((retncval = nc_copy_att(ncid, pxid, (const char*)attName, ncid_out, x_varid)))
             ERR(retncval);
     }
     /* Assign units attributes to the netCDF variables.
@@ -834,10 +834,12 @@ int create3DNC_uebOutputs(
         ERR(retncval);
     if ((retncval = nc_put_var_float(ncid_out, x_varid, &x_inp[0])))
         ERR(retncval);
+    delete[] y_inp;
+    delete[] x_inp;
     // close files
-    if (retncval = nc_close(ncid))
+    if ((retncval = nc_close(ncid)))
         ERR(retncval);
-    if (retncval = nc_close(ncid_out))
+    if ((retncval = nc_close(ncid_out)))
         ERR(retncval);
 
     ncfunc_ss << "Success creating and storing dimension vars in: " << FileName << endl;
@@ -1253,14 +1255,14 @@ int read3DNC_Contiguous(
         ERR(retncval);
 #endif // MPI_PARALLEL
     /* Read the coordinate (dimensions) variable data. */
-    if (retncval = nc_get_var_float(ncid, ptid, &tcorvar[0]))
+    if ((retncval = nc_get_var_float(ncid, ptid, &tcorvar[0])))
         ERR(retncval);
-    if (retncval = nc_get_var_float(ncid, pyid, &ycorvar[0]))
+    if ((retncval = nc_get_var_float(ncid, pyid, &ycorvar[0])))
         ERR(retncval);
-    if (retncval = nc_get_var_float(ncid, pxid, &xcorvar[0]))
+    if ((retncval = nc_get_var_float(ncid, pxid, &xcorvar[0])))
         ERR(retncval);
     // read variable (input data)
-    if (retncval = nc_get_var_float(ncid, pvarid, &pvar_in[0][0][0]))
+    if ((retncval = nc_get_var_float(ncid, pvarid, &pvar_in[0][0][0])))
         ERR(retncval);
     // close netcdf file
     if ((retncval = nc_close(ncid)))
@@ -1472,14 +1474,14 @@ int readNC_TS_Block(
             }
         }
         // read var data
-        if (retncval = nc_get_vara_float(ncid, pvarid, start, count, &pvar_in[j][0]))
+        if ((retncval = nc_get_vara_float(ncid, pvarid, start, count, &pvar_in[j][0])))
             ERR(retncval);
         /* Read the coordinate (dimensions) variable data. */
     }
     /*if (retncval = nc_get_var_float(ncid, ptid, &tcorvar[0]))
             ERR(retncval);*/
     // close netcdf file
-    if (retncval = nc_close(ncid))
+    if ((retncval = nc_close(ncid)))
         ERR(retncval);
     return 0;
 }
@@ -1576,13 +1578,13 @@ int readNC_TS(
         ERR(retncval);
 #endif // MPI_PARALLEL
        // read var data
-    if (retncval = nc_get_vara_float(ncid, pvarid, start, count, &pvar_in[0]))
+    if ((retncval = nc_get_vara_float(ncid, pvarid, start, count, &pvar_in[0])))
         ERR(retncval);
     /* Read the coordinate (dimensions) variable data. */
-    if (retncval = nc_get_var_float(ncid, ptid, &tcorvar[0]))
+    if ((retncval = nc_get_var_float(ncid, ptid, &tcorvar[0])))
         ERR(retncval);
     // close netcdf file
-    if (retncval = nc_close(ncid))
+    if ((retncval = nc_close(ncid)))
         ERR(retncval);
 
     return 0;
@@ -1645,6 +1647,7 @@ int read2DNC(
         for (int ix = 0; ix < Nxdim; ix++) pvar_in[nj][ix] = ta_inp[ix];
         // ncfunc_ss  <<"step no %d\n",nj);
     } /* next record */
+    delete[] ta_inp;
     /*ycorvar = new float[Nydim];
     xcorvar = new float[Nxdim];
     // Read the coordinate (dimensions) variable data.
@@ -1714,6 +1717,7 @@ int read2DNC(const char* FILE_NAME, const char* VAR_NAME, float**& pvar_in) {
         for (int ix = 0; ix < Nxdim; ix++) pvar_in[nj][ix] = ta_inp[ix];
         // ncfunc_ss  <<"step no %d\n",nj);
     } /* next record */
+    delete[] ta_inp;
     /*ycorvar = new float[Nydim];
     xcorvar = new float[Nxdim];
     // Read the coordinate (dimensions) variable data.
@@ -1788,6 +1792,7 @@ int read2DNC(
         for (int ix = 0; ix < Nxdim; ix++) pvar_in[nj][ix] = ta_inp[ix];
         // ncfunc_ss  <<"step no %d\n",nj);
     } /* next record */
+    delete[] ta_inp;
     /*ycorvar = new float[Nydim];
     xcorvar = new float[Nxdim];
     // Read the coordinate (dimensions) variable data.
@@ -2006,141 +2011,6 @@ int readwsncFile(
     delete[] ta_inp;
     if ((retncval = nc_close(ncid)))
         ERR(retncval);
-
-    return 0;
-}
-
-int Write3DNC(
-    const char* FILE_NAME,
-    const char* VAR_NAME,
-    const char* xcor_NAME,
-#ifdef MPI_PARALLEL
-    const char* ycor_NAME,
-    const char* tcor_NAME,
-    float* xcorvar,
-    float* ycorvar,
-    float* tcorvar,
-    float*** pvar_out,
-    MPI::Intracomm inpComm,
-    MPI::Info inpInfo
-)
-#else
-    const char* ycor_NAME,
-    const char* tcor_NAME,
-    float* xcorvar,
-    float* ycorvar,
-    float* tcorvar,
-    float*** pvar_out
-)
-#endif // MPI_PARALLEL
-{
-    // ids for variable, axes,...
-    int retncval = 0, ncid = 0, pvarid = 0, pxvarid = 0, pyvarid = 0, ptvarid = 0, pxid = 0,
-        pyid = 0, ptid = 0, ndims = 0;
-    // variable data type
-    // nc_type varType;
-    // array of dimensions
-    int pdimids[3]; // NC_MAX_DIMS]; 3D file only being read here; expected to get error messege
-                    // otherwise
-    size_t start[3], count[3];
-    // dimensions lengths
-    size_t Ntdim = 0, Nxdim = 0, Nydim = 0;
-    // computing the coordinate arrays sizes
-    // #_5 tbc 5.19.13
-    Ntdim = sizeof(tcorvar) / sizeof(tcorvar[0]);
-    Nydim = sizeof(ycorvar) / sizeof(ycorvar[0]);
-    Nxdim = sizeof(xcorvar) / sizeof(xcorvar[0]);
-#ifdef MPI_PARALLEL
-    if ((retncval =
-             nc_create_par(FILE_NAME, NC_NETCDF4 | NC_MPIIO | NC_CLOBBER, inpComm, inpInfo, &ncid)))
-#else
-    if ((retncval = nc_create(FILE_NAME, NC_NETCDF4 | NC_WRITE | NC_CLOBBER, &ncid)))
-#endif // MPI_PARALLEL
-        ERR(retncval);
-    // Define the dimensions. The time dim is assumed the record dimension and has unlimited length
-    if ((retncval = nc_def_dim(ncid, tcor_NAME, NC_UNLIMITED, &ptid)))
-        ERR(retncval);
-    if ((retncval = nc_def_dim(ncid, ycor_NAME, Nydim, &pyid)))
-        ERR(retncval);
-    if ((retncval = nc_def_dim(ncid, xcor_NAME, Nxdim, &pxid)))
-        ERR(retncval);
-    // Define the coordinate variables
-    // the variables here are given same name as the corresponding coordinates
-    // #_6 tbc 5.19.13
-    if ((retncval = nc_def_var(ncid, tcor_NAME, NC_DOUBLE, 1, &ptid, &ptvarid)))
-        ERR(retncval);
-    if ((retncval = nc_def_var(ncid, ycor_NAME, NC_DOUBLE, 1, &pyid, &pyvarid)))
-        ERR(retncval);
-    if ((retncval = nc_def_var(ncid, xcor_NAME, NC_DOUBLE, 1, &pxid, &pxvarid)))
-        ERR(retncval);
-    /* The dimids array is used to pass the dimids of the dimensions of
-    the netCDF variables.  In C, the unlimited dimension must come first on the list of dimids.
-    The number of dimensions in this function is 3*/
-    pdimids[0] = ptid;
-    pdimids[1] = pyid;
-    pdimids[2] = pxid;
-    // Define the output variable
-    if ((retncval = nc_def_var(ncid, VAR_NAME, NC_DOUBLE, 3, pdimids, &pvarid)))
-        ERR(retncval);
-    // ##_7 MtoAdd (5.19.13)
-    /*------need to write more code lines (possibly call from outside)
-    to asign attributes to each coordinate and output variables
-    *//*	 
-	if ((retncval = nc_put_att_text(ncid, ptvarid, UNITS,   
-		strlen(ptvar_UNITS), ptvar_UNITS))) 
-		ERR(retncval);  
-     */
-    // End define mode.
-    if ((retncval = nc_enddef(ncid)))
-        ERR(retncval);
-    // set start and count arrays; time, if exists, is expected to to come first
-    // #_8 tbc 5.19.13
-    start[0] = 0;
-    start[1] = 0;
-    start[2] = 0;
-    count[0] = 1;
-    count[1] = Nydim;
-    count[2] = Nxdim;
-    // temporary 2D array to help in data write 	//#_9 tbc 5.19.13 should write 3d @ once
-    float** pvar_outp = new float*[Nydim];
-    for (size_t j = 0; j < Nydim; j++) pvar_outp[j] = new float[Nydim];
-
-#ifdef MPI_PARALLEL
-    // parallel access mode
-    if ((retncval = nc_var_par_access(ncid, pvarid, NC_COLLECTIVE)))
-        ERR(retncval);
-    if ((retncval = nc_var_par_access(ncid, ptvarid, NC_COLLECTIVE)))
-        ERR(retncval);
-    if ((retncval = nc_var_par_access(ncid, pyvarid, NC_COLLECTIVE)))
-        ERR(retncval);
-    if ((retncval = nc_var_par_access(ncid, pxvarid, NC_COLLECTIVE)))
-        ERR(retncval);
-#endif // MPI_PARALLEL
-       //  Write the coordinate variable data.
-    if ((retncval = nc_put_var_float(ncid, ptvarid, &tcorvar[0])))
-        ERR(retncval);
-    if ((retncval = nc_put_var_float(ncid, pyvarid, &ycorvar[0])))
-        ERR(retncval);
-    if ((retncval = nc_put_var_float(ncid, pxvarid, &xcorvar[0])))
-        ERR(retncval);
-    // write output variable data
-    for (size_t kt = 0; kt < Ntdim; kt++) {
-        for (size_t i = 0; i < Nydim; i++)
-            for (size_t j = 0; j < Nxdim; j++) pvar_outp[i][j] = pvar_out[kt][i][j];
-        start[0] = kt;
-        if ((retncval = nc_put_vara_float(ncid, pvarid, start, count, &pvar_outp[0][0])))
-            ERR(retncval);
-        // ncfunc_ss  <<"step no %d\n",k);
-    } /* next record */
-    // free temporary matrix pvar_outp
-    for (size_t i = 0; i < Nydim; i++) delete[] pvar_outp[i];
-    delete[] pvar_outp;
-    // close netcdf file
-    if ((retncval = nc_close(ncid)))
-        ERR(retncval);
-    ncfunc_ss << "SUCCESS writing output file: " << FILE_NAME << endl;
-    LOG(ncfunc_ss.str(), LogLevel::INFO);
-    ncfunc_ss.str("");
 
     return 0;
 }

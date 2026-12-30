@@ -24,5 +24,9 @@
   "buildPresets": [
     { "name": "standalone", "configurePreset": "standalone" },
     { "name": "standalone-debug", "configurePreset": "standalone-debug" }
+  ],
+  "testPresets": [
+    { "name": "standalone", "configurePreset": "standalone", "output": { "outputOnFailure": true } },
+    { "name": "standalone-debug", "configurePreset": "standalone-debug", "output": { "outputOnFailure": true } }
   ]
 }

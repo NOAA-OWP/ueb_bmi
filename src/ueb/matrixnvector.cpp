@@ -28,7 +28,7 @@ void delete3DArrayblock_Contiguous(float*** myMatrix) // int nr, int nc)// input
 {
     /*for (int t = 0; t< nt; t++)
     {
-    /*for (int r=0; r<nr; r++)
+    for (int r=0; r<nr; r++)
     delete [] myMatrix[t][r];
 
     }*/

@@ -16,6 +16,8 @@
 #                     and bmi_model_destroy even when the parent project hides
 #                     symbols by default
 #   - run_bmiuebcxx   standalone driver: run_bmiuebcxx CONTROL_FILE
+#   - tests           with UEB_BUILD_TESTS=ON (default only in a top-level
+#                     build); run with ctest
 #
 
 # 3.17 matches ngen's own minimum (3.17...3.26); standalone preset users need
@@ -28,8 +30,16 @@ project(bmi-ueb-cxx
     DESCRIPTION "Utah Energy Balance snow model with a C++ BMI"
     LANGUAGES CXX)
 
+# PROJECT_IS_TOP_LEVEL needs CMake 3.21.
+if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    set(UEB_IS_TOP_LEVEL ON)
+else()
+    set(UEB_IS_TOP_LEVEL OFF)
+endif()
+
 option(UEB_SUPPRESS_OUTPUTS "Build where UEB BMI's Finalize() will not create outputs" OFF)
 option(USE_EWTS "Build UEB BMI with EWTS logging" OFF)
+option(UEB_BUILD_TESTS "Build UEB tests" ${UEB_IS_TOP_LEVEL})
 
 # -----------------------------------------------------------------------------
 # Boost (serialization), linked to bmiuebcxx in src/.
@@ -168,3 +178,9 @@ else()
 endif()
 
 add_subdirectory(src)
+
+# -----------------------------------------------------------------------------
+if(UEB_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

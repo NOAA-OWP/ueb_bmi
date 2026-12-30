@@ -38,15 +38,15 @@ int main(int argc, char *argv[])
   LOG(bmimain_ss.str(), LogLevel::INFO); bmimain_ss.str("");
   model->Initialize(argv[1]);
 
-  void* ts = new float();
+  float ts = 0.f;
 
-  model->GetValue( std::string( "ts" ), ts );
-  bmimain_ss << "ts = " << *(float*)ts << std::endl;
+  model->GetValue( std::string( "ts" ), &ts );
+  bmimain_ss << "ts = " << ts << std::endl;
   LOG(bmimain_ss.str(), LogLevel::INFO); bmimain_ss.str("");
 /*
   float newts = 2.f;
   model->SetValue( std::string( "ts" ), &newts );
-  model->GetValue( std::string( "ts" ), ts );
+  model->GetValue( std::string( "ts" ), &ts );
   bmimain_ss << "New ts = " << *(float*)ts << std::endl;
   LOG(bmimain_ss.str(), LogLevel::INFO); bmimain_ss.str("");
 */

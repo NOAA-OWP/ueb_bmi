@@ -78,7 +78,7 @@ ueb::ForcingVariables::ForcingVariables(
             {
                 // read 3D netcdf (regridded array processed by uebInputs)
                 char numtoStr[256];
-                sprintf(numtoStr, "%d", numNc);
+                snprintf(numtoStr, sizeof(numtoStr), "%d", numNc);
                 char tsInputfile[256];
                 strcpy(tsInputfile, _strinpforcArray[it].infFile);
                 strcat(tsInputfile, numtoStr);

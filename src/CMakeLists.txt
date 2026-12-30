@@ -35,6 +35,17 @@ set(UEB_SOURCES
     ueb/uebdecls.cpp
     ueb/uebinputs.cpp)
 
+# uebinputs.cpp (inherited from upstream UEB) ignores the result of its 63
+# fgets/fscanf calls on the input files. Where glibc's _FORTIFY_SOURCE is on by
+# default (Ubuntu's GCC), each is a -Wunused-result warning, and CI builds
+# with warnings as errors. Checking every read changes how bad input files
+# fail, which belongs with validating the input files, so until then the
+# warning is turned off for this file only.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    set_source_files_properties(ueb/uebinputs.cpp PROPERTIES
+        COMPILE_OPTIONS -Wno-unused-result)
+endif()
+
 # No VERSION/SOVERSION on purpose: the library is one file with no versioned
 # symlinks, so it can be copied into an ngen build or image as is. Adding them
 # means every copy step must follow symlinks (cp -L).
