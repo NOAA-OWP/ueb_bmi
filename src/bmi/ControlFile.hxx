@@ -110,6 +110,14 @@ class ControlFile {
                              int endYear, int endMonth, int endDay, double endHour,
                              double dt_hours);
     friend std::ostream& ::operator<<(std::ostream& os, ControlFile f);
+
+    // What each line of the control file holds, in the order loadControlFile()
+    // reads them (used for generated documentation, see tools/bmi_docs).
+    struct Line {
+        std::string values;
+        std::string description;
+    };
+    static const std::array<Line, 15> file_lines;
 };
 
 }; // namespace ueb

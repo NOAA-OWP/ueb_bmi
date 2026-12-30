@@ -160,57 +160,56 @@ const std::array<std::string, NSITEVARS> ueb::SiteVariables::site_var_names{
     "subtype", // Type of beneath snow substrate encoded as (0 = Ground/Non Glacier, 1=Clean
                // Ice/glacier, 2= Debris covered ice/glacier, 3= Glacier snow accumulation zone)
     "gsurf", // The fraction of surface melt that runs off (e.g. from a glacier)
-    "b01", // Bristow-Campbell B for January (1)
-    "b02", // Bristow-Campbell B for February (2)
-    "b03", // Bristow-Campbell B for March(3)
-    "b04", // Bristow-Campbell B for April (4)
-    "b05", // Bristow-Campbell B for may (5)
-    "b06", // Bristow-Campbell B for June (6)
-    "b07", // Bristow-Campbell B for July (7)
-    "b08", //  Bristow-Campbell B for August (8)
-    "b09", // Bristow-Campbell B for September (9)
-    "b10", // Bristow-Campbell B for October (10)
-    "b11", // Bristow-Campbell B for November (11)
-    "b12", // Bristow-Campbell B for December (12)
+    "b01", // mean diurnal temperature range for January (1)
+    "b02", // mean diurnal temperature range for February (2)
+    "b03", // mean diurnal temperature range for March (3)
+    "b04", // mean diurnal temperature range for April (4)
+    "b05", // mean diurnal temperature range for May (5)
+    "b06", // mean diurnal temperature range for June (6)
+    "b07", // mean diurnal temperature range for July (7)
+    "b08", // mean diurnal temperature range for August (8)
+    "b09", // mean diurnal temperature range for September (9)
+    "b10", // mean diurnal temperature range for October (10)
+    "b11", // mean diurnal temperature range for November (11)
+    "b12", // mean diurnal temperature range for December (12)
     "ts_last", //  degree celsius
     "longitude", // A 2-D grid that contains the latitude at each grid
 };
 
-const std::map<std::string, std::string> ueb::SiteVariables::site_var_units{
-    {"USic",      "kJ m-3"}, //  Energy content initial condition (kg m-3)
-    {"WSis",      "m"     }, //  Snow water equivalent initial condition (m)
-    {"Tic",       "1"     }, //  Snow surface dimensionless age initial condition
-    {"WCic",      "m"     }, //  Snow water equivalent of canopy conditio(m)
-    {"df",        "1"     }, // Drift factor multiplier
-    {"apr",       "Pa"    }, // Average atmospheric pressure
-    {"Aep",       "m"     }, // Albedo extinction coefficient
-    {"cc",        "1"     }, // Canopy coverage fraction
-    {"hcan",      "m"     }, // Canopy height
-    {"lai",       "1"     }, // Leaf area index
-    {"Sbar",      "kg m-2"}, // Maximum snow load held per unit branch area
-    {"ycage",     "none"  }, // Forest age flag for wind speed profile parameterization
-    {"slope",     "degree"}, // A 2-D grid that contains the slope at each grid point
-    {"aspect",    "degree"}, // A 2-D grid that contains the aspect at each grid point
-    {"latitude",  "degree"}, // A 2-D grid that contains the latitude at each grid point
-    {"subalb",    "1"     }, // Albedo (fraction 0-1) of the substrate beneath the snow (ground, or glacier)
-    {"subtype",
-     "none"               }, // Type of beneath snow substrate encoded as (0 = Ground/Non Glacier, 1=Clean
-  // Ice/glacier, 2= Debris covered ice/glacier, 3= Glacier snow accumulation zone)
-    {"gsurf",     "1"     }, // The fraction of surface melt that runs off (e.g. from a glacier)
-    {"b01",       "degC"  }, // Bristow-Campbell B for January (1)
-    {"b02",       "degC"  }, // Bristow-Campbell B for February (2)
-    {"b03",       "degC"  }, // Bristow-Campbell B for March(3)
-    {"b04",       "degC"  }, // Bristow-Campbell B for April (4)
-    {"b05",       "degC"  }, // Bristow-Campbell B for may (5)
-    {"b06",       "degC"  }, // Bristow-Campbell B for June (6)
-    {"b07",       "degC"  }, // Bristow-Campbell B for July (7)
-    {"b08",       "degC"  }, //  Bristow-Campbell B for August (8)
-    {"b09",       "degC"  }, // Bristow-Campbell B for September (9)
-    {"b10",       "degC"  }, // Bristow-Campbell B for October (10)
-    {"b11",       "degC"  }, // Bristow-Campbell B for November (11)
-    {"b12",       "degC"  }, // Bristow-Campbell B for December (12)
-    {"ts_last",   "degC"  }, //  degree celsius
-    {"longitude", "degree"}  // A 2-D grid that contains the latitude at each grid
+const std::map<std::string, ueb::VarInfo> ueb::SiteVariables::site_var_info{
+    // name               {units, description}
+    {"USic",      {"kJ m-3", "Energy content initial condition"}},
+    {"WSis",      {"m", "Snow water equivalent initial condition"}},
+    {"Tic",       {"1", "Snow surface dimensionless age initial condition"}},
+    {"WCic",      {"m", "Canopy snow water equivalent initial condition"}},
+    {"df",        {"1", "Drift factor multiplier"}},
+    {"apr",       {"Pa", "Average atmospheric pressure"}},
+    {"Aep",       {"m", "Albedo extinction coefficient"}},
+    {"cc",        {"1", "Canopy coverage fraction"}},
+    {"hcan",      {"m", "Canopy height"}},
+    {"lai",       {"1", "Leaf area index"}},
+    {"Sbar",      {"kg m-2", "Maximum snow load held per unit branch area"}},
+    {"ycage",     {"none", "Forest age flag for the wind speed profile parameterization"}},
+    {"slope",     {"degree", "Terrain slope"}},
+    {"aspect",    {"degree", "Terrain aspect, clockwise from north"}},
+    {"latitude",  {"degree", "Latitude (positive north)"}},
+    {"subalb",    {"1", "Albedo (fraction 0-1) of the substrate beneath the snow (ground or glacier)"}},
+    {"subtype",   {"none", "Substrate type beneath the snow (0 = ground/non-glacier, 1 = clean ice/glacier, 2 = debris-covered ice/glacier, 3 = glacier snow accumulation zone)"}},
+    {"gsurf",     {"1", "Fraction of surface melt that runs off (e.g. from a glacier)"}},
+    {"b01",       {"degC", "Mean diurnal temperature range for January, from which the Bristow-Campbell B is computed"}},
+    {"b02",       {"degC", "Mean diurnal temperature range for February, from which the Bristow-Campbell B is computed"}},
+    {"b03",       {"degC", "Mean diurnal temperature range for March, from which the Bristow-Campbell B is computed"}},
+    {"b04",       {"degC", "Mean diurnal temperature range for April, from which the Bristow-Campbell B is computed"}},
+    {"b05",       {"degC", "Mean diurnal temperature range for May, from which the Bristow-Campbell B is computed"}},
+    {"b06",       {"degC", "Mean diurnal temperature range for June, from which the Bristow-Campbell B is computed"}},
+    {"b07",       {"degC", "Mean diurnal temperature range for July, from which the Bristow-Campbell B is computed"}},
+    {"b08",       {"degC", "Mean diurnal temperature range for August, from which the Bristow-Campbell B is computed"}},
+    {"b09",       {"degC", "Mean diurnal temperature range for September, from which the Bristow-Campbell B is computed"}},
+    {"b10",       {"degC", "Mean diurnal temperature range for October, from which the Bristow-Campbell B is computed"}},
+    {"b11",       {"degC", "Mean diurnal temperature range for November, from which the Bristow-Campbell B is computed"}},
+    {"b12",       {"degC", "Mean diurnal temperature range for December, from which the Bristow-Campbell B is computed"}},
+    {"ts_last",   {"degC", "Snow surface temperature at the last time step of the previous day (-9999 if unknown)"}},
+    {"longitude", {"degree", "Longitude (negative west); with the UTC offset, sets local solar time for the solar geometry"}},
 };
 
 std::ostream& operator<<(std::ostream& os, ueb::SiteVariables p) { // operator<<

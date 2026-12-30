@@ -17,7 +17,7 @@
 #                  macOS (Apple Clang), because the model core is legacy
 #                  C-style array code.
 # The ctest suite also checks the install layout and uebcxx.pc
-# (install_and_consume).
+# (install_and_consume) and that doc/BMI.md is current (bmi_docs_up_to_date).
 #
 # -Werror is set here with CMAKE_COMPILE_WARNING_AS_ERROR, not in
 # CMakeLists.txt or the presets: a new compiler's new warning should fail this

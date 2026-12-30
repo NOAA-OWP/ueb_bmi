@@ -14,6 +14,7 @@ set(UEB_PUBLIC_HEADERS
     bmi/OutControl.hxx
     bmi/Parameters.hxx
     bmi/SiteVariables.hxx
+    bmi/VarInfo.hxx
     bmi/vecbuf.hpp
     bmi/Watershed.hxx
     ueb/uebpgdecls.h
@@ -61,8 +62,8 @@ target_compile_features(bmiuebcxx PUBLIC cxx_std_17)
 
 # ngen loads bmi_model_create/bmi_model_destroy with dlsym, and builds with
 # CMAKE_CXX_VISIBILITY_PRESET=hidden. Export symbols regardless of the parent's
-# default. (run_bmiuebcxx also uses the BmiUEB class itself, so the whole
-# library stays visible rather than just those two functions.)
+# default. (run_bmiuebcxx and bmi_introspect also use the BmiUEB class itself,
+# so the whole library stays visible rather than just those two functions.)
 set_target_properties(bmiuebcxx PROPERTIES
     CXX_VISIBILITY_PRESET default
     VISIBILITY_INLINES_HIDDEN OFF

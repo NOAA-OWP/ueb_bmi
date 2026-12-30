@@ -522,28 +522,28 @@ int ueb::BmiUEB::GetVarItemsize(std::string name) {
 }
 
 std::string ueb::BmiUEB::GetVarUnits(std::string name) {
-    auto it_site = ueb::SiteVariables::site_var_units.find(name);
+    auto it_site = ueb::SiteVariables::site_var_info.find(name);
     if (name.compare(NGEN_REALIZATION_START_TIME) == 0 ||
         name.compare(NGEN_REALIZATION_END_TIME) == 0 ||
         name.compare(NGEN_REALIZATION_DT) == 0) {
         return "s";
     }
 
-    if (it_site != ueb::SiteVariables::site_var_units.end()) {
-        return it_site->second;
+    if (it_site != ueb::SiteVariables::site_var_info.end()) {
+        return it_site->second.units;
     }
-    auto it_par = ueb::Parameters::parameter_units.find(name);
-    if (it_par != ueb::Parameters::parameter_units.end()) {
-        return it_par->second;
+    auto it_par = ueb::Parameters::parameter_info.find(name);
+    if (it_par != ueb::Parameters::parameter_info.end()) {
+        return it_par->second.units;
     }
-    auto it_forc = ueb::ForcingVariables::forcing_var_units.find(name);
-    if (it_forc != ueb::ForcingVariables::forcing_var_units.end()) {
-        return it_forc->second;
+    auto it_forc = ueb::ForcingVariables::forcing_var_info.find(name);
+    if (it_forc != ueb::ForcingVariables::forcing_var_info.end()) {
+        return it_forc->second.units;
     }
 
-    auto it_out = ueb::OutControl::output_var_units.find(name);
-    if (it_out != ueb::OutControl::output_var_units.end()) {
-        return it_out->second;
+    auto it_out = ueb::OutControl::output_var_info.find(name);
+    if (it_out != ueb::OutControl::output_var_info.end()) {
+        return it_out->second.units;
     }
     return "";
 }

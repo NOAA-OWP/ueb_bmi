@@ -453,45 +453,24 @@ const std::array<std::string, NFORCS> ueb::ForcingVariables::forcing_var_names{
                // snow surface age.
 };
 
-const std::map<std::string, std::string> ueb::ForcingVariables::forcing_var_units{
-    {"Prec",    "m hr-1"     }, //  Precipitation, m/hr
-    {"Ta",      "degC"       }, //  Air temperature (oC)
-    {"Tmin",    "degC"       }, //  Min Air Temperature, oC
-                      //
-    {"Tmax",    "degC"       }, //  Max Air Temperature, oC
-                      //
-    {"v",       "m s-1"      }, //  Wind Speed at a point z m above the
-                    // snow surface or top of canopy if present,
-                    // m/h
-    {"RH",      "1"          }, //  Relative humidity at a point z m above
-                 // the snow surface or top of canopy if
-                 // present
-    {"Vp",      "Pa"         }, //  Air vapor pressure, Pa
-    {"AP",      "Pa"         }, //  Air pressure, Pa
-    {"Qsi",     "kJ m-2 hr-1"}, //  Incoming shortwave radiation measured
-                            // or that would be measured on a
-                            // horizontal surface above the snow and
-                            // canopy if present, kJ/m^2/hr
-    {"Qli",     "kJ m-2 hr-1"}, //  Incoming longwave radiation that would
-                            // be measured above the snow and canopy
-                            // if present, kJ/m^2/hr
-    {"Qnet",    "kJ m-2 hr-1"}, //  Net radiation that would be measured
-                             // on a horizontal surface above the snow
-                             // and canopy if present.  This is only
-                             // required if irad=3. kJ/m^2/hr
-    {"Qg",      "kJ m-2 hr-1"}, //  Ground heat flux, kJ/m^2/hr
-                           //
-    {"Snowalb", "1"          }, //  Snow Albedo - The fraction of
-                      // incident solar radiation reflected
-                      // by the snow surface (in the range 0
-                      // to 1).  This is only required as an
-                      // input if ireadalb=1.  For other
-                      // values of ireadalb, the snow albedo
-                      // is calculated internally based on
-                      // snow surface age.
-    {"qair",    "kg/kg"      }, //  Specific humidity (kg/kg)
-    {"uebv2d",  "m s-1"      }, //  U-Component of Wind (m/s)
-    {"uebu2d",  "m s-1"      }, //  V-Component of Wind (m/s)
+const std::map<std::string, ueb::VarInfo> ueb::ForcingVariables::forcing_var_info{
+    // name               {units, description}
+    {"Prec",    {"m hr-1", "Precipitation, as water equivalent (always used)"}},
+    {"Ta",      {"degC", "Air temperature (used with sub-daily inputs; with daily inputs it is computed from Tmin and Tmax)"}},
+    {"Tmin",    {"degC", "Daily minimum air temperature. With daily inputs, sets the low point of the diurnal Ta curve. With sub-daily inputs from a file, the day's minimum is the lower of this value and the day's Ta values. If Ta has input type 3, or the day's range isn't positive, a range of 8 C is used instead"}},
+    {"Tmax",    {"degC", "Daily maximum air temperature. With daily inputs, sets the high point of the diurnal Ta curve. With sub-daily inputs from a file, the day's maximum is the higher of this value and the day's Ta values. If Ta has input type 3, or the day's range isn't positive, a range of 8 C is used instead"}},
+    {"v",       {"m s-1", "Wind speed at height Zw above the snow surface, or above the top of the canopy if present (always used)"}},
+    {"RH",      {"1", "Relative humidity at height z above the snow surface, or above the top of the canopy if present. Input type -1 computes it from Vp and Ta; values above 1 are set to 0.99"}},
+    {"Vp",      {"Pa", "Air vapor pressure (used only when RH has input type -1)"}},
+    {"AP",      {"Pa", "Air pressure at the surface (always used)"}},
+    {"Qsi",     {"kJ m-2 hr-1", "Incoming shortwave radiation on a horizontal surface above the snow and canopy, if present (used only if irad = 1 or 2; a negative value, such as a -9999 missing-data flag, falls back to the estimate from air temperature for that step)"}},
+    {"Qli",     {"kJ m-2 hr-1", "Incoming longwave radiation above the snow and canopy, if present (used only if irad = 2)"}},
+    {"Qnet",    {"kJ m-2 hr-1", "Net radiation on a horizontal surface above the snow and canopy, if present (required only if irad = 3)"}},
+    {"Qg",      {"kJ m-2 hr-1", "Ground heat flux (always used)"}},
+    {"Snowalb", {"1", "Snow albedo, the fraction (0-1) of incident solar radiation reflected by the snow surface (input only if ireadalb = 1; otherwise computed from snow surface age)"}},
+    {"qair",    {"kg/kg", "Specific humidity"}},
+    {"uebv2d",  {"m s-1", "V (northward) component of wind"}},
+    {"uebu2d",  {"m s-1", "U (eastward) component of wind"}},
 };
 
 const std::array<std::string, AORC_NFORCS> ueb::ForcingVariables::forcing_aorc_var_names{

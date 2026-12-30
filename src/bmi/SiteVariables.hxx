@@ -4,6 +4,7 @@
 #include "uebpgdecls.h"
 #include <array>
 #include <map>
+#include "VarInfo.hxx"
 #include <string>
 
 #define NSITEVARS 32
@@ -53,7 +54,7 @@ class SiteVariables {
     SiteVariables& operator=(SiteVariables sv);
 
     static const std::array<std::string, NSITEVARS> site_var_names;
-    static const std::map<std::string, std::string> site_var_units;
+    static const std::map<std::string, ueb::VarInfo> site_var_info;
 
     friend std::ostream& ::operator<<(std::ostream& os, SiteVariables sv);
     friend void ::swap(ueb::SiteVariables& obj1, ueb::SiteVariables& obj2);
