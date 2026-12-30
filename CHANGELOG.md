@@ -20,6 +20,7 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 - `doc/BMI.md` documents the layout of every input file: the control file line by line (from `ueb::ControlFile::file_lines`), the parameter, site and forcing files with their type codes, the time-series text format, the output control file and the watershed file. Forcing and site descriptions say when each forcing is used and give the sign conventions for aspect, latitude and longitude. Based on upstream UEB's *UEB Parallel Input/Output Settings* document, checked against the readers.
 - `doc/BMI.md` documents setting parameters and site variables through `SetValue` (as ngen's `model_params` does), including the initial conditions that can't be set that way.
 - `README.md`'s "Use with ngen" has a sample realization module block, and covers `model_params` and ngen's protocols.
+- `docker/Dockerfile`: an image with NOAA-OWP ngen and UEB, SLOTH, PET, NoahOWP, CFE and SAC-SMA as BMI modules, and a second image (`--target ngen-cal`) that adds ngen-cal. See `docker/README.md`.
 
 ### Changed
 
