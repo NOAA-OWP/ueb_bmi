@@ -1,95 +1,142 @@
 #
 # ueb-bmi/src/CMakeLists.txt
-
-cmake_minimum_required(VERSION 3.0)
-
-set (UEB_VERSION 0.1)
-configure_file (${CMAKE_CURRENT_SOURCE_DIR}/uebcxx.pc.cmake
-                ${CMAKE_BINARY_DIR}/uebcxx.pc)
-
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17 -fPIC")
-set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-
-# -----------------------------------------------------------------------------
-# Find the Boost library and configure usage
-set(Boost_USE_STATIC_LIBS OFF)
-set(Boost_USE_MULTITHREADED ON)
-set(Boost_USE_STATIC_RUNTIME OFF)
-find_package(Boost 1.79.0 REQUIRED COMPONENTS serialization)
-
-set(bmi_ueb_lib_SRCS "bmi/ControlFile.cxx" "bmi/Watershed.cxx"
-	             "bmi/Parameters.cxx"  "bmi/SiteVariables.cxx"
-		     "bmi/ForcingVariables.cxx" "bmi/OutControl.cxx"
-		     "bmi/bmi_ueb.cxx" "bmi/bmi_ueb.hxx"
-                    "ueb/matrixnvector.cpp" "ueb/uebdecls.cpp"
-	            "ueb/ncfunctions.cpp" "ueb/uebinputs.cpp"
-		    "ueb/uebpgdecls.h" "ueb/snowxv.cpp"
-		    "ueb/canopy.cpp" "ueb/snowdgtv.cpp")
-if(WIN32)
-  add_library(bmiuebcxx ${bmi_ueb_lib_SRCS})
-else()
-#add_library(bmiuebcxx STATIC ${bmi_ueb_lib_SRCS})
-  add_library(bmiuebcxx SHARED ${bmi_ueb_lib_SRCS})
-endif()
-
-target_include_directories(bmiuebcxx PRIVATE ueb utilities )
-#target_link_libraries(bmiuebcxx -lmpi -lmpicxx -lnetcdf -lhdf5_hl -lhdf5 -lz libcurl.a libpnetcdf.a)
-#target_link_libraries(bmiuebcxx -lnetcdf -lhdf5_hl -lhdf5 -lz -lcurl)
-#target_link_libraries(bmiuebcxx -lnetcdf -lhdf5_hl -lhdf5 -lz -lcurl)
-target_link_libraries(bmiuebcxx -lnetcdf )
-
-add_executable(run_bmiuebcxx bmi/bmi_main.cxx bmi/ControlFile.cxx
-	            bmi/Watershed.cxx bmi/Parameters.cxx
-		    bmi/SiteVariables.cxx bmi/ForcingVariables.cxx
-		    bmi/OutControl.cxx "bmi/bmi_ueb.cxx"
-                    "ueb/matrixnvector.cpp" "ueb/uebdecls.cpp"
-	            "ueb/ncfunctions.cpp" "ueb/uebpgdecls.h"
-		    "ueb/uebinputs.cpp" "ueb/snowxv.cpp" "ueb/canopy.cpp"
-		    "ueb/snowdgtv.cpp" )
-
-target_include_directories(run_bmiuebcxx PRIVATE ueb utilities )
-#target_link_libraries(run_bmiuebcxx libnetcdf.a -lhdf5_hl -lhdf5 -lz libcurl.a libpnetcdf.a -lmpi -lmpicxx)
-#target_link_libraries(run_bmiuebcxx -lnetcdf -lhdf5_hl -lhdf5 -lz -lcurl)
-target_link_libraries(run_bmiuebcxx -lnetcdf)
-
-target_link_libraries(run_bmiuebcxx Boost::serialization)
-
-set_target_properties(bmiuebcxx PROPERTIES 
-       PUBLIC_HEADER bmi/ControlFile.hxx 
-       PUBLIC_HEADER bmi/Watershed.hxx 
-       PUBLIC_HEADER bmi/Parameters.hxx 
-       PUBLIC_HEADER bmi/SiteVariables.hxx 
-       PUBLIC_HEADER bmi/ForcingVariables.hxx 
-       PUBLIC_HEADER bmi/OutControl.hxx 
-       PUBLIC_HEADER ueb/uebpgdecls.h 
-       PUBLIC_HEADER bmi/bmi_ueb.hxx
-       PUBLIC_HEADER utilities/Logger.hpp
-)
-
-option(USE_EWTS "Build UEB with EWTS logging" ON)
-message("-- UEB CMakeLists USE_EWTS = ${USE_EWTS}")
-if(USE_EWTS)
-    message("-- UEB compiled with EWTS logging")
-
-    # --- EWTS (installed from nwm-ewts) ---
-    find_package(ewts CONFIG REQUIRED)
-
-    target_link_libraries(bmiuebcxx
-        ewts::ewts_cpp
-        "-Wl,--no-as-needed" ewts::ewts_ngen_bridge "-Wl,--as-needed"
-    )
-    target_compile_definitions(bmiuebcxx PRIVATE UEB_USE_EWTS)
-
-    target_link_libraries(run_bmiuebcxx
-        ewts::ewts_cpp
-        "-Wl,--no-as-needed" ewts::ewts_ngen_bridge "-Wl,--as-needed"
-    )
-    target_compile_definitions(run_bmiuebcxx PRIVATE UEB_USE_EWTS)
-else()
-    message("-- UEB compiled with stdout fallback logging")
-endif()
+#
+# Builds bmiuebcxx (the BMI library) and run_bmiuebcxx (a driver that links
+# it). Expects the top-level CMakeLists to have found Boost, bmi-cxx
+# (BMICXX_INCLUDE_DIRS) and netCDF (UEB_NETCDF_LIBS, UEB_NETCDF_INCLUDE_DIRS).
 
 include(GNUInstallDirs)
+
+set(UEB_PUBLIC_HEADERS
+    bmi/bmi_ueb.hxx
+    bmi/ControlFile.hxx
+    bmi/ForcingVariables.hxx
+    bmi/OutControl.hxx
+    bmi/Parameters.hxx
+    bmi/SiteVariables.hxx
+    bmi/vecbuf.hpp
+    bmi/Watershed.hxx
+    ueb/uebpgdecls.h
+    utilities/Logger.hpp)
+
+set(UEB_SOURCES
+    bmi/bmi_ueb.cxx
+    bmi/ControlFile.cxx
+    bmi/ForcingVariables.cxx
+    bmi/OutControl.cxx
+    bmi/Parameters.cxx
+    bmi/SiteVariables.cxx
+    bmi/Watershed.cxx
+    ueb/canopy.cpp
+    ueb/matrixnvector.cpp
+    ueb/ncfunctions.cpp
+    ueb/snowdgtv.cpp
+    ueb/snowxv.cpp
+    ueb/uebdecls.cpp
+    ueb/uebinputs.cpp)
+
+# No VERSION/SOVERSION on purpose: the library is one file with no versioned
+# symlinks, so it can be copied into an ngen build or image as is. Adding them
+# means every copy step must follow symlinks (cp -L).
+if(WIN32)
+    add_library(bmiuebcxx ${UEB_SOURCES} ${UEB_PUBLIC_HEADERS})
+else()
+    add_library(bmiuebcxx SHARED ${UEB_SOURCES} ${UEB_PUBLIC_HEADERS})
+endif()
+
+# A minimum, so a parent project that builds with a newer standard (ngen uses
+# C++20) still can.
+target_compile_features(bmiuebcxx PUBLIC cxx_std_17)
+
+# ngen loads bmi_model_create/bmi_model_destroy with dlsym, and builds with
+# CMAKE_CXX_VISIBILITY_PRESET=hidden. Export symbols regardless of the parent's
+# default. (run_bmiuebcxx also uses the BmiUEB class itself, so the whole
+# library stays visible rather than just those two functions.)
+set_target_properties(bmiuebcxx PROPERTIES
+    CXX_VISIBILITY_PRESET default
+    VISIBILITY_INLINES_HIDDEN OFF
+    PUBLIC_HEADER "${UEB_PUBLIC_HEADERS}")
+
+# Public headers include bmi.hxx, netcdf.h and boost/serialization, so these
+# are PUBLIC. Installed headers go into include/ueb/ (they include each other by
+# bare name, so that directory is the include path).
+target_include_directories(bmiuebcxx PUBLIC
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/bmi>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/ueb>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/utilities>"
+    "$<BUILD_INTERFACE:${BMICXX_INCLUDE_DIRS}>"
+    "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/ueb>")
+if(UEB_NETCDF_INCLUDE_DIRS)
+    target_include_directories(bmiuebcxx PUBLIC "$<BUILD_INTERFACE:${UEB_NETCDF_INCLUDE_DIRS}>")
+endif()
+target_link_libraries(bmiuebcxx PUBLIC ${UEB_NETCDF_LIBS} Boost::serialization)
+
+# Both defines change what the public headers declare (bmi_ueb.hxx's output
+# methods, Logger.hpp's implementation), so they are PUBLIC: anything that
+# includes those headers must see the same values the library was built with.
+if(UEB_SUPPRESS_OUTPUTS)
+    message(STATUS "UEB compiled to not create its own outputs")
+    target_compile_definitions(bmiuebcxx PUBLIC UEB_SUPPRESS_OUTPUTS)
+endif()
+
+if(USE_EWTS)
+    message(STATUS "UEB compiled with EWTS logging")
+
+    # --- EWTS (installed from nwm-ewts) ---
+    find_package(ewts CONFIG QUIET)
+    if(NOT ewts_FOUND)
+        message(FATAL_ERROR
+            "USE_EWTS is ON but the EWTS package (nwm-ewts) was not found.\n"
+            "Either install nwm-ewts and point CMake at it, e.g.\n"
+            "  -DCMAKE_PREFIX_PATH=/path/to/ewts/install   (or -Dewts_DIR=.../lib/cmake/ewts)\n"
+            "or build without EWTS (logging goes to stdout) with\n"
+            "  -DUSE_EWTS=OFF")
+    endif()
+
+    # Nothing references the ngen bridge directly; it must stay linked so it
+    # registers itself when loaded. GNU ld (and lld) drop such libraries under
+    # --as-needed, which some distributions turn on by default. Apple's ld64
+    # keeps every listed dylib and rejects these flags.
+    if(APPLE)
+        set(_ueb_ewts_bridge ewts::ewts_ngen_bridge)
+    else()
+        set(_ueb_ewts_bridge "-Wl,--no-as-needed" ewts::ewts_ngen_bridge "-Wl,--as-needed")
+    endif()
+    target_link_libraries(bmiuebcxx PUBLIC ewts::ewts_cpp ${_ueb_ewts_bridge})
+    target_compile_definitions(bmiuebcxx PUBLIC UEB_USE_EWTS)
+else()
+    message(STATUS "UEB compiled with stdout fallback logging")
+endif()
+
+# -----------------------------------------------------------------------------
+add_executable(run_bmiuebcxx bmi/bmi_main.cxx)
+target_link_libraries(run_bmiuebcxx PRIVATE bmiuebcxx)
+# Find libbmiuebcxx in ../lib once installed (the build tree has its own RPATH).
+if(APPLE)
+    set_target_properties(run_bmiuebcxx PROPERTIES
+        INSTALL_RPATH "@loader_path/../${CMAKE_INSTALL_LIBDIR}")
+else()
+    set_target_properties(run_bmiuebcxx PROPERTIES
+        INSTALL_RPATH "\$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
+endif()
+
+# -----------------------------------------------------------------------------
+# prefix is found relative to the .pc file itself, so it stays right when
+# installing with `cmake --install --prefix` to somewhere other than
+# CMAKE_INSTALL_PREFIX.
+file(RELATIVE_PATH UEB_PC_TO_PREFIX
+     "${CMAKE_INSTALL_FULL_LIBDIR}/pkgconfig" "${CMAKE_INSTALL_PREFIX}")
+string(REGEX REPLACE "/$" "" UEB_PC_TO_PREFIX "${UEB_PC_TO_PREFIX}")
+# The same defines bmiuebcxx passes to its users (see above).
+set(UEB_PC_DEFINES "")
+if(UEB_SUPPRESS_OUTPUTS)
+    string(APPEND UEB_PC_DEFINES " -DUEB_SUPPRESS_OUTPUTS")
+endif()
+if(USE_EWTS)
+    string(APPEND UEB_PC_DEFINES " -DUEB_USE_EWTS")
+endif()
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/uebcxx.pc.cmake
+               ${CMAKE_CURRENT_BINARY_DIR}/uebcxx.pc @ONLY)
 
 install(
   TARGETS run_bmiuebcxx
@@ -100,17 +147,9 @@ install(
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
   ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+  PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/ueb
 )
-
-#install(
-#  FILES bmi/ControlFile.hxx bmi/Watershed.hxx bmi/Parameters.hxx 
-#        bmi/SiteVariables.hxx bmi/ForcingVariables.hxx 
-#	bmi/OutControl.hxx ueb/uebpgdecls.h bmi/bmi_ueb.hxx
-#	DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-#)
-
 install(
-  FILES ${CMAKE_BINARY_DIR}/uebcxx.pc
+  FILES ${CMAKE_CURRENT_BINARY_DIR}/uebcxx.pc
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
 )
